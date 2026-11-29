@@ -3165,7 +3165,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.107 · 29.11.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.108 · 29.11.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3475,7 +3475,18 @@ function openNodeInfo(id){
     if(lv<5)tips.push('„Dorf fördern“ steigert Einwohner, Stellen und Steuern.');
     if(buildAllowed(PL,'schanze',id))tips.push('Baue einen Wachturm: Er schützt den Ort vor Plünderung und hebt die Stimmung.');
   }
-  const tipHtml=own===PL&&(pp||isC)?'<h3>💡 Tipp</h3><p><small>'+(tips[0]||'Nichts zu tun: Der Ort läuft gut.')+'</small></p>':'';
+  let taxTip='';
+  if(own===PL&&pp){
+    const K=G.K[PL],lv=G.lvl[id]||1,rk=rankOf(id);
+    taxTip=isC?(K.tax<2&&K.loy>=60?'Erhöhe im Reichsrat die Steuern. Das Volk ist zufrieden genug.':'Steuern hängen an Einwohnern und Zufriedenheit. Fördere Dörfer und halte das Volk zufrieden.')
+      :K.tax<2&&K.loy>=60?'Erhöhe im Reichsrat die Steuern. Das Volk ist zufrieden genug.'
+      :lv<5?'„Dorf fördern“ bringt mehr Einwohner und damit mehr Steuern.'
+      :rk===0&&n.type==='village'?'Marktrecht kaufen: Der Markt zahlt deutlich mehr Steuern.'
+      :rk===1?'Stadtrecht kaufen: Die Stadt zahlt noch mehr Steuern.'
+      :G.mood[id]<75?'Zufriedene Bewohner zahlen mehr: Wachturm, Handelsroute und Straßen heben die Stimmung.'
+      :'Mehr geht hier kaum: Der Ort zahlt schon gut.';
+  }
+  const tipHtml=own===PL&&(pp||isC)?'<h3>💡 Tipp</h3><p><small>'+(tips[0]||'Nichts zu tun: Der Ort läuft gut.')+'</small></p>'+(taxTip?'<p><small>🪙 '+taxTip+'</small></p>':''):'';
   showOverlay('<h1>'+n.name+'</h1>'+sec('📍 Allgemein',g)+sec('👥 Bevölkerung',b)+sec('⚖️ Handel &amp; Wirtschaft',w)+tipHtml+'<button class="big" id="bClose">Schließen</button>');
   $('bClose').onclick=closeSheet;
 }
