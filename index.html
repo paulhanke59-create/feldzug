@@ -3078,7 +3078,7 @@ function nodeInfoHtml(id){
   }
   for(const kd of ['markt','stadt'])if(own===PL&&buildAllowed(PL,kd,id))h+='<button data-act="fort" data-v="'+kd+'"'+(canPay(PL,FORT[kd].cost,'bau')?'':' disabled')+'>'+FORT[kd].name+' · '+costText(FORT[kd].cost)+'</button>';
   if(own===PL&&buildAllowed(PL,'ausbau',id))h+='<button data-act="fort" data-v="ausbau"'+(canPay(PL,FORT.ausbau.cost,'bau')?'':' disabled')+'>Dorf fördern · '+costText(FORT.ausbau.cost)+'</button>';
-  h+='<button data-act="info">'+(PLACE_T.indexOf(n.type)>=0||n.type==='castle'?'Info':'Dorfinfo')+'</button>';
+  h+='<button data-act="info">'+'Info'+'</button>';
   h+='</div>';
   return h;
 }
@@ -3165,7 +3165,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.108 · 29.11.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.109 · 29.11.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3430,7 +3430,7 @@ function openNodeInfo(id){
   }else if(pp){
     b.push(row('Einwohner',vague?(pp>=400?'viele, vermutlich mehrere Hundert':pp>=200?'einige Hundert':'wenige, vielleicht ein paar Dutzend'):popN(id)));
     if(!vague)b.push(row('Erwerbstätige',Math.round(popN(id)*0.65)+' (Rest: Kinder, Alte, Kranke)'));
-    if(own===PL&&G.lvl[id]){const mi=moodInfo(id);{const mo=Math.round(G.mood[id]),mt=Math.round(mi.target);b.push(row('Stimmung',moodWord(mo)))}b.push(row('Einflüsse',mi.reasons.map(x=>x[0]+' '+(x[1]>=0?'+':'')+x[1]).join(', ')))}
+    if(own===PL&&G.lvl[id]){const mi=moodInfo(id);{const mo=Math.round(G.mood[id]),mt=Math.round(mi.target);b.push(row('Stimmung',moodWord(mo)))}b.push(row('Stimmung wegen',mi.reasons.map(x=>(x[1]>=0?'▲ ':'▼ ')+x[0]).join('<br>')))}
   }
   /* Handel & Wirtschaft */
   const w=[];
