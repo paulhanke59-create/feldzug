@@ -1179,7 +1179,7 @@ function applyEconomy(k){
 const moodWord=m=>m<15?'empört':m<30?'verärgert':m<45?'unzufrieden':m<60?'ausgewogen':m<75?'zufrieden':m<90?'glücklich':'euphorisch';
 function moodInfo(id){
   const k=G.own[id],K=G.K[k],r=[];
-  let t=30+K.loy*0.5;r.push(['Volk '+(K.loy>=60?'zufrieden':'unzufrieden'),Math.round(t-50)]);
+  let t=30+K.loy*0.5;r.push([K.loy>=60?'Steuern sind erträglich':'Steuern sind zu hoch',Math.round(t-50)]);
   const add=(txt,v)=>{t+=v;r.push([txt,v])};
   if(G.fort[id]&&G.fort[id].owner===k)add('Befestigung schützt',8);
   if(G.routes.some(x=>x.a===id||x.b===id)&&k===PL)add('Handelsroute',8);
@@ -3165,7 +3165,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.109 · 29.11.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.110 · 29.11.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3430,7 +3430,7 @@ function openNodeInfo(id){
   }else if(pp){
     b.push(row('Einwohner',vague?(pp>=400?'viele, vermutlich mehrere Hundert':pp>=200?'einige Hundert':'wenige, vielleicht ein paar Dutzend'):popN(id)));
     if(!vague)b.push(row('Erwerbstätige',Math.round(popN(id)*0.65)+' (Rest: Kinder, Alte, Kranke)'));
-    if(own===PL&&G.lvl[id]){const mi=moodInfo(id);{const mo=Math.round(G.mood[id]),mt=Math.round(mi.target);b.push(row('Stimmung',moodWord(mo)))}b.push(row('Stimmung wegen',mi.reasons.map(x=>(x[1]>=0?'▲ ':'▼ ')+x[0]).join('<br>')))}
+    if(own===PL&&G.lvl[id]){const mi=moodInfo(id);{const mo=Math.round(G.mood[id]),mt=Math.round(mi.target);b.push(row('Stimmung',moodWord(mo)))}{const up=mi.reasons.filter(x=>x[1]>0).map(x=>x[0]),dn=mi.reasons.filter(x=>x[1]<0).map(x=>x[0]);if(up.length)b.push(row('👍 Hebt die Stimmung',up.join(', ')));if(dn.length)b.push(row('👎 Drückt die Stimmung',dn.join(', ')))}}
   }
   /* Handel & Wirtschaft */
   const w=[];
