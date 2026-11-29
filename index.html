@@ -354,7 +354,7 @@ function genWorld(seed){
     return null;
   };
   KIDS.forEach((k,i)=>{for(const t of TERR)place(t,caps[i].x,caps[i].y,120*SC,340*SC,k,112*SC)});
-  const NEUT=['village','village','village','village','village','village','farm','farm','farm','farm','lumber','lumber','lumber','mine','mine','coal','tower','tower','tower','tower','ruin','ruin','ruin','village','farm','village','village','pass'];
+  const NEUT=['village','village','village','village','village','village','farm','farm','farm','farm','lumber','lumber','lumber','mine','mine','coal','tower','tower','tower','tower','ruin','ruin','ruin','cross','cross','village','farm','village','village','pass'];
   const NEUTALL=[];for(let i=0;i<2.4;i++)NEUTALL.push(...NEUT);
   for(const t of NEUTALL.slice(0,Math.round(NEUT.length*2.4))){
     let best=null,bd=-1;
@@ -3039,7 +3039,7 @@ function nodeInfoHtml(id){
   }
   for(const kd of ['markt','stadt'])if(own===PL&&buildAllowed(PL,kd,id))h+='<button data-act="fort" data-v="'+kd+'"'+(canPay(PL,FORT[kd].cost,'bau')?'':' disabled')+'>'+FORT[kd].name+' · '+costText(FORT[kd].cost)+'</button>';
   if(own===PL&&buildAllowed(PL,'ausbau',id))h+='<button data-act="fort" data-v="ausbau"'+(canPay(PL,FORT.ausbau.cost,'bau')?'':' disabled')+'>Dorf fördern · '+costText(FORT.ausbau.cost)+'</button>';
-  h+='<button data-act="info">Dorfinfo</button>';
+  h+='<button data-act="info">'+(PLACE_T.indexOf(n.type)>=0?'Info':'Dorfinfo')+'</button>';
   h+='</div>';
   return h;
 }
@@ -3126,7 +3126,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.101 · 29.11.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.102 · 29.11.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3321,6 +3321,48 @@ function openTrade(id){
   $('bClose').onclick=closeSheet;
 }
 
+const PLACE_T=['tower','ruin','cross','pass','bridge'];
+function openPlaceInfo(id){
+  const n=NODES[id],kn=G.known[id],own=kn?kn.owner:null;
+  let hs=0;for(let i=0;i<id.length;i++)hs=(hs*31+id.charCodeAt(i)+n.x)>>>0;
+  const pk=a=>a[hs%a.length],yr=1203-(20+hs%110),yr2=1203-(5+(hs>>3)%60);
+  const g=[],row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';
+  g.push(row('Art',typeLab(id)));
+  let txt='';
+  if(n.type==='tower'){
+    g.push(row('Herrscher',own?KINGS[own].name+(own===PL?' (du)':''):'Landadel der Gegend'));
+    g.push(row('Besatzung',own===PL?'3 Mann (deine Wächter)':'3 Mann'));
+    txt=pk([
+      'Um '+yr+' errichtet, damit Reiter und Händler auf der Straße gewarnt werden. Bei Gefahr entzünden die Wächter ein Feuer, bei Tag Rauch. Der Schein ist weithin sichtbar.',
+      'Seit '+yr+' hält hier eine kleine Wache Ausschau. Der Turm steht auf der Anhöhe, damit man das ganze Tal überblickt. Drei Männer wechseln sich bei der Wache ab.',
+      'Ein Graf ließ ihn um '+yr+' bauen, nachdem Räuber die Landstraße unsicher machten. Er sichert den Weg und meldet Heere, bevor sie die Dörfer erreichen.',
+      'Der Turm entstand um '+yr+' als Warte vor den Feldern des Ortes. Von oben sieht man Feuer und Fahnen der nächsten Wache, so kommt jede Nachricht binnen einer Stunde weiter.'
+    ]);
+  }else if(n.type==='ruin'){
+    g.push(row('Herrscher','niemand'));g.push(row('Besatzung','keine'));
+    txt=pk([
+      'Hier stand einst eine kleine Burg. Sie wurde um '+yr2+' in einer Fehde niedergebrannt, und niemand baute sie wieder auf. Die Dorfleute holten sich die Steine für ihre Häuser.',
+      'Die Pest kam um '+yr2+' in diese Gegend. Wer überlebte, zog fort. Dach und Tor verfielen, jetzt wachsen Birken in den Mauern. Die Bauern meiden den Ort bei Nacht.',
+      'Ein Ritter baute die Feste um '+yr+', verlor sie aber an einen Rivalen und starb ohne Erben. Seit Jahren ist sie verlassen, und die Mauern bröckeln.',
+      'Eine alte Klause. Mönche lebten hier, bis der Brunnen versiegte und sie um '+yr2+' ins Tal zogen. Nur Mauern und ein Torbogen blieben.'
+    ]);
+  }else if(n.type==='cross'){
+    g.push(row('Herrscher','niemand'));
+    txt=pk([
+      'Um '+yr+' ließ ein Totschläger dieses Kreuz aufstellen. So verlangte es der Sühnevertrag: eine Buße für die Familie des Erschlagenen und ein Zeichen für sein Seelenheil.',
+      'Das Kreuz steht seit '+yr+' am Weg zwischen zwei Orten. Reisende beten hier, bevor sie den Wald durchqueren. Viele legen Blumen oder einen Stein ab.',
+      'Hier starb um '+yr2+' ein Fuhrmann im Schneesturm. Seine Freunde setzten ein Kreuz aus Stein. Es soll andere Wanderer warnen und an ihn erinnern.',
+      'Die Bauern stellten es um '+yr+' nach einer Missernte auf und baten um Segen für die Felder. Jedes Jahr zieht eine kleine Prozession hierher.'
+    ]);
+  }else if(n.type==='pass'){
+    g.push(row('Herrscher','niemand'));
+    txt=pk(['Der Weg über den Pass ist seit alter Zeit bekannt. Händler zahlen hier oft Zoll, wenn ein Herr die Höhe kontrolliert. Wer ihn besitzt, beherrscht den Handel der Gegend.','Schmale Saumpfade führen durch die Enge. Im Winter ist sie unpassierbar, im Sommer ziehen Maultierkarawanen mit Salz und Eisen hindurch.']);
+  }else{
+    g.push(row('Herrscher','niemand'));
+    txt=pk(['Die Brücke entstand um '+yr+' und ersetzte eine gefährliche Furt. Seitdem verkehren Händler und Heere trocken über den Fluss.','Mönche bauten sie um '+yr+' aus Stein, damit Pilger den Fluss gefahrlos queren. Brückenzoll gibt es hier noch nicht.']);
+  }
+  showOverlay('<h1>'+n.name+'</h1><h3>📍 Allgemein</h3>'+g.join('')+'<h3>📜 Geschichte</h3><p><small>'+txt+'</small></p><button class="big" id="bClose">Schließen</button>');
+}
 function openNodeInfo(id){
   const n=NODES[id],kn=G.known[id],own=kn?kn.owner:null;
   const vague=own!==PL,pp=POPN[n.type]||0,CAPLAB={farm:'Feld',wood:'Holz',ore:'Erz',coal:'Kohle',craft:'Handwerk'};
@@ -3529,7 +3571,7 @@ $('info').addEventListener('click',e=>{
     if(orderRoad(PL,e,id))logMsg('Straße nach '+NODES[to].name+' beauftragt – fertig in '+daysLeft(G.K[PL].orders.build[G.K[PL].orders.build.length-1])+' Tagen.','good');
   }
   else if(act==='trade'){openTrade(id);return}
-  else if(act==='info'){openNodeInfo(id);return}
+  else if(act==='info'){if(PLACE_T.indexOf(NODES[id].type)>=0)openPlaceInfo(id);else openNodeInfo(id);return}
   updateHud();
 });
 
@@ -3635,7 +3677,7 @@ updateHud();
 showIntro();
 requestAnimationFrame(loop);
 
-window.__game={plunderNode,cashOf,occupy,openNodeInfo,taxOf,coinsOf,orderRoad,view,get G(){return G},roadGap,roadReach,get bg(){return bg},render,updateHud,handleTap,planArmy,resolveBattle,supplyInfo,aiDecide,newGame,troops,
+window.__game={openPlaceInfo,plunderNode,cashOf,occupy,openNodeInfo,taxOf,coinsOf,orderRoad,view,get G(){return G},roadGap,roadReach,get bg(){return bg},render,updateHud,handleTap,planArmy,resolveBattle,supplyInfo,aiDecide,newGame,troops,
   NODES,EDGES,EMAP,KINGS,KIDS,PL,routeCost,splitArmy,splitFrac,mergeArmies,sideArmies,selArmy,speedOf,advice,step,simulate,
   econPlan,orderRecruit,orderBuild,monthEnd,owned,aliveKings,addRoute,removeRoute,canPay,openEco,openMil,showMonthReport,exploredPct,
   set seed(s){G.rnd=mulberry32(s)}};
