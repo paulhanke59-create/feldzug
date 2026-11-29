@@ -3023,7 +3023,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.95 · 28.11.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.96 · 29.11.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3218,39 +3218,44 @@ function openTrade(id){
 }
 
 function openNodeInfo(id){
-  const n=NODES[id],kn=G.known[id],own=kn?kn.owner:null,cap=NODES[KINGS[PL].capital];
-  const rows=[];
-  const add=(a,b)=>rows.push('<div class="row"><span>'+a+'</span><b>'+b+'</b></div>');
-  add('Art',TYPE_LAB[n.type]);
-  add('Herrscher',own?KINGS[own].name+(own===PL?' (du)':''):'niemand');
-  const vague=own!==PL;
-  const pp=POPN[n.type]||0;
-  add('Einwohner',vague?(pp>=400?'viele, vermutlich mehrere Hundert':pp>=200?'einige Hundert':'wenige, vielleicht ein paar Dutzend'):popN(id));
-  if(!vague&&pp)add('Erwerbstätig',Math.round(popN(id)*0.65)+' (der Rest: Kinder, Alte, Kranke)');
-  const cn=CAPN[n.type];
-  if(cn&&vague)add('Arbeitsplätze','unbekannt – erst nach Besetzung einsehbar');
-  else if(cn){const cc=capsOf(id);add('Arbeitsplätze',Object.keys(cc).map(x=>({farm:'Feld',wood:'Holz',ore:'Erz',coal:'Kohle',craft:'Handwerk'}[x])+' '+cc[x]).join(', '))}
-  if(n.type==='village'){
-    const g=G.vgar[id]||0;
-    add('Dorfwache',own===PL?(G.vgot[id]?G.vgot[id]+' Mann, bereits bei deinem Heer':'bereits bei deinem Heer'):own?'vermutlich ein paar Männer':(g>0?'ein paar Männer, wohl nicht viele':'keine mehr'));
-  }
-  if(own&&POPN[n.type]){const tx=taxOf(id);add('Steuern pro Monat',own===PL?'🪙 '+tx.toFixed(1).replace('.',','):'ca. 🪙 '+Math.round(tx/5)*5+' (geschätzt)')}
-  if(own&&G.lvl[id]){
-    if(own!==PL)add('Wohlstand',G.lvl[id]>=4?'wohl wohlhabend':G.lvl[id]>=3?'durchschnittlich':'eher bescheiden');
-    else add('Entwicklungsstufe',G.lvl[id]+' von 5');
-    if(own===PL){const mi=moodInfo(id);add('Stimmung',Math.round(G.mood[id])+' % (Ziel '+Math.round(mi.target)+' %)');add('Einflüsse',mi.reasons.map(x=>x[0]+' '+(x[1]>=0?'+':'')+x[1]).join(', '))}
-  }
+  const n=NODES[id],kn=G.known[id],own=kn?kn.owner:null;
+  const vague=own!==PL,pp=POPN[n.type]||0,CAPLAB={farm:'Feld',wood:'Holz',ore:'Erz',coal:'Kohle',craft:'Handwerk'};
+  const PRODLAB={farm:'Brot',wood:'Holz',ore:'Erz',coal:'Kohle',craft:'Waffen, Bögen'};
+  const sec=(t,rows)=>rows.length?'<h3>'+t+'</h3>'+rows.join(''):'';
+  const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';
+  /* Allgemein */
+  const g=[row('Art',TYPE_LAB[n.type]),row('Herrscher',own?KINGS[own].name+(own===PL?' (du)':''):'niemand')];
+  if(own&&G.lvl[id])g.push(row(own===PL?'Entwicklungsstufe':'Wohlstand',own===PL?G.lvl[id]+' von 5':(G.lvl[id]>=4?'wohl wohlhabend':G.lvl[id]>=3?'durchschnittlich':'eher bescheiden')));
   const f=G.knownFort[id];
-  add('Befestigung',f?FORT[f.type].name:(own===PL?'keine':'keine sichtbar')+(n.type==='castle'&&own===PL?' (Mauerstufe '+G.wall[own]+' von 2)':''));
-  if(n.type==='castle'&&own===PL)add('Mauerstufe',G.wall[PL]+' von 2');
-  if(n.type==='castle'&&own&&own!==PL&&G.mode==='history'&&G.persona[own])add('Herrscher',PERSONA_INFO[G.persona[own]][0]+' – '+PERSONA_INFO[G.persona[own]][1]);
-  add('Entfernung zur Hauptburg','ca. '+Math.round(Math.hypot(n.x-cap.x,n.y-cap.y)/10)+' Wegeinheiten');
-  const pr=pathFromTo(KINGS[PL].capital,id);
-  if(pr&&G.known[id])add('Marsch von der Hauptburg','ca. '+Math.ceil(pr.cost/2.5*TURN_S)+' s');
-  add('Handelsroute',G.routes.some(r=>r.a===id||r.b===id)?'ja':'nein');
-  const enemy=G.armies.some(a=>a.alive&&a.side!==PL&&a.at===id&&visibleAt(PL,n.x,n.y));
-  if(enemy)add('Achtung','Feindliches Heer vor Ort');
-  showOverlay('<h1>'+n.name+'</h1>'+rows.join('')+'<button class="big" id="bClose">Schließen</button>');
+  g.push(row('Befestigung',f?FORT[f.type].name:(own===PL?'keine':'keine sichtbar')));
+  if(n.type==='castle'&&own===PL)g.push(row('Mauerstufe',G.wall[PL]+' von 2'));
+  if(n.type==='village'){
+    const gv=G.vgar[id]||0;
+    g.push(row('Dorfwache',own===PL?(G.vgot[id]?G.vgot[id]+' Mann, bereits bei deinem Heer':'bereits bei deinem Heer'):own?'vermutlich ein paar Männer':(gv>0?'ein paar Männer, wohl nicht viele':'keine mehr')));
+  }
+  if(n.type==='castle'&&own&&own!==PL&&G.mode==='history'&&G.persona[own])g.push(row('Charakter',PERSONA_INFO[G.persona[own]][0]+' – '+PERSONA_INFO[G.persona[own]][1]));
+  if(G.armies.some(a=>a.alive&&a.side!==PL&&a.at===id&&visibleAt(PL,n.x,n.y)))g.push(row('Achtung','Feindliches Heer vor Ort'));
+  /* Bevölkerung */
+  const b=[];
+  if(pp){
+    b.push(row('Einwohner',vague?(pp>=400?'viele, vermutlich mehrere Hundert':pp>=200?'einige Hundert':'wenige, vielleicht ein paar Dutzend'):popN(id)));
+    if(!vague)b.push(row('Erwerbstätige',Math.round(popN(id)*0.65)+' (Rest: Kinder, Alte, Kranke)'));
+    if(own===PL&&G.lvl[id]){const mi=moodInfo(id);b.push(row('Stimmung',Math.round(G.mood[id])+' % (Ziel '+Math.round(mi.target)+' %)'));b.push(row('Einflüsse',mi.reasons.map(x=>x[0]+' '+(x[1]>=0?'+':'')+x[1]).join(', ')))}
+  }
+  /* Handel & Wirtschaft */
+  const w=[];
+  if(CAPN[n.type]){
+    if(vague)w.push(row('Produktion','unbekannt – erst nach Besetzung einsehbar'));
+    else{
+      const cc=capsOf(id),keys=Object.keys(cc),jobs=keys.reduce((s,x)=>s+cc[x],0),emp=Math.round(popN(id)*0.65);
+      w.push(row('Produziert',keys.map(x=>PRODLAB[x]).join(', ')));
+      w.push(row('Arbeitsplätze',keys.map(x=>CAPLAB[x]+' '+cc[x]).join(', ')));
+      w.push(row('Auslastung',Math.min(100,Math.round(100*emp/Math.max(1,jobs)))+' % der Stellen besetzt'));
+    }
+  }
+  if(own&&pp){const tx=taxOf(id);w.push(row('Steuern pro Monat',own===PL?'🪙 '+tx.toFixed(1).replace('.',','):'ca. 🪙 '+Math.round(tx/5)*5+' (geschätzt)'))}
+  if(own===PL&&n.type!=='castle')w.push(row('Handelsroute',G.routes.some(r=>r.a===id||r.b===id)?'ja – Händler liefern zur Burg':'nein – baue Straßen zur Hauptburg'));
+  showOverlay('<h1>'+n.name+'</h1>'+sec('📍 Allgemein',g)+sec('👥 Bevölkerung',b)+sec('⚖️ Handel &amp; Wirtschaft',w)+'<button class="big" id="bClose">Schließen</button>');
   $('bClose').onclick=closeSheet;
 }
 
@@ -3505,7 +3510,7 @@ updateHud();
 showIntro();
 requestAnimationFrame(loop);
 
-window.__game={taxOf,coinsOf,orderRoad,view,get G(){return G},roadGap,roadReach,get bg(){return bg},render,updateHud,handleTap,planArmy,resolveBattle,supplyInfo,aiDecide,newGame,troops,
+window.__game={openNodeInfo,taxOf,coinsOf,orderRoad,view,get G(){return G},roadGap,roadReach,get bg(){return bg},render,updateHud,handleTap,planArmy,resolveBattle,supplyInfo,aiDecide,newGame,troops,
   NODES,EDGES,EMAP,KINGS,KIDS,PL,routeCost,splitArmy,splitFrac,mergeArmies,sideArmies,selArmy,speedOf,advice,step,simulate,
   econPlan,orderRecruit,orderBuild,monthEnd,owned,aliveKings,addRoute,removeRoute,canPay,openEco,openMil,showMonthReport,exploredPct,
   set seed(s){G.rnd=mulberry32(s)}};
