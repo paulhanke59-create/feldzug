@@ -718,6 +718,10 @@ function taxOf(id){
   return POPN[NODES[id].type]?Math.round(popN(id)*0.05*tm*(loy/100)):0;
 }
 const coinsOf=id=>{const t=taxOf(id),g=Math.floor(t/5),sv=t%5?1:0;return{g,s:sv,n:Math.max(1,g+sv)}};
+const DISPS={farm:.35,lumber:.25,mine:.25,coal:.22};
+const dsc=id=>DISPS[NODES[id].type]||1;
+const capsShow=id=>{const c=capsOf(id),f=dsc(id),o={};for(const x in c)o[x]=Math.max(1,Math.round(c[x]*f));return o};
+const popShow=id=>Math.max(1,Math.round(popN(id)*dsc(id)));
 const popN=id=>Math.round((POPN[NODES[id].type]||0)*lvlF(id)*RANKM[rankOf(id)]);
 const capsOf=id=>{const cn=CAPN[NODES[id].type],o={};if(cn)for(const x in cn)o[x]=Math.round(cn[x]*lvlF(id));if(cn&&rankOf(id))o.craft=(o.craft||0)+[0,20,60][rankOf(id)];return o};
 const popOf=k=>{let s=0;for(const id of owned(k))s+=(POPN[NODES[id].type]||0)*lvlF(id)*RANKM[rankOf(id)];return Math.round(s)};
@@ -3048,7 +3052,7 @@ function nodeInfoHtml(id){
   if(own===PL&&G.lvl[id]){const mi=moodWord(G.mood[id]);h+='<div class="tag">Stufe '+G.lvl[id]+' von 5 · Stimmung '+mi+' '+(G.mood[id]>=60?'(wächst)':G.mood[id]<40?'(verfällt)':'(stabil)')+'</div>'}
   if(own===PL){
     const cn=CAPN[n.type];
-    h+='<div class="tag">Einwohner '+popN(id)+(cn?' · Arbeitsplätze: '+Object.entries(capsOf(id)).map(([x,v])=>({farm:'Feld',wood:'Holz',ore:'Erz',coal:'Kohle',craft:'Handwerk'}[x])+' '+v).join(', '):'')+'</div>';
+    h+='<div class="tag">Einwohner '+popShow(id)+(cn?' · Arbeitsplätze: '+Object.entries(capsShow(id)).map(([x,v])=>({farm:'Feld',wood:'Holz',ore:'Erz',coal:'Kohle',craft:'Handwerk'}[x])+' '+v).join(', '):'')+'</div>';
   }
   if(own===PL)for(const b of G.K[PL].orders.build){
     const e=b.kind==='strasse'?EMAP[b.edge]:null;
@@ -3165,7 +3169,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.110 · 29.11.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.111 · 29.11.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3428,16 +3432,16 @@ function openNodeInfo(id){
     const hr=G.armies.filter(a=>a.alive&&a.side===k&&a.at===id);
     b.push(row('Heer in der Burg',vague?'nicht einsehbar':hr.length?hr.reduce((s,a)=>s+troops(a),0)+' Mann':'keines'));
   }else if(pp){
-    b.push(row('Einwohner',vague?(pp>=400?'viele, vermutlich mehrere Hundert':pp>=200?'einige Hundert':'wenige, vielleicht ein paar Dutzend'):popN(id)));
-    if(!vague)b.push(row('Erwerbstätige',Math.round(popN(id)*0.65)+' (Rest: Kinder, Alte, Kranke)'));
-    if(own===PL&&G.lvl[id]){const mi=moodInfo(id);{const mo=Math.round(G.mood[id]),mt=Math.round(mi.target);b.push(row('Stimmung',moodWord(mo)))}{const up=mi.reasons.filter(x=>x[1]>0).map(x=>x[0]),dn=mi.reasons.filter(x=>x[1]<0).map(x=>x[0]);if(up.length)b.push(row('👍 Hebt die Stimmung',up.join(', ')));if(dn.length)b.push(row('👎 Drückt die Stimmung',dn.join(', ')))}}
+    b.push(row('Einwohner',vague?(pp*dsc(id)>=250?'viele, vermutlich mehrere Hundert':pp*dsc(id)>=100?'einige Hundert':'wenige, vielleicht ein paar Dutzend'):popShow(id)));
+    if(!vague)b.push(row('Erwerbstätige',Math.round(popShow(id)*0.65)+' (Rest: Kinder, Alte, Kranke)'));
+    if(own===PL&&G.lvl[id]){const mi=moodInfo(id);{const mo=Math.round(G.mood[id]),mt=Math.round(mi.target);b.push(row('Stimmung',moodWord(mo)))}}
   }
   /* Handel & Wirtschaft */
   const w=[];
   if(CAPN[n.type]){
     if(vague)w.push(row('Produktion','unbekannt – erst nach Besetzung einsehbar'));
     else{
-      const cc=capsOf(id),keys=Object.keys(cc),jobs=keys.reduce((s,x)=>s+cc[x],0),emp=Math.round(popN(id)*0.65);
+      const cc=capsShow(id),keys=Object.keys(cc),jobs=keys.reduce((s,x)=>s+cc[x],0),emp=Math.round(popShow(id)*0.65);
       w.push(row('Produziert',keys.map(x=>PRODLAB[x]).join(', ')));
       const bs=Math.min(emp,jobs);
       if(!isC){w.push(row('Beschäftigte',bs+' von '+jobs+' möglichen ('+Math.round(100*bs/Math.max(1,jobs))+' % ausgelastet)'));
@@ -3465,7 +3469,7 @@ function openNodeInfo(id){
     if((G.unrest||{})[id]>0.5)tips.push('Das Volk murrt und blickt zum Nachbarn. Senke die Steuern, sonst fällt der Ort ab.');
     if(G.mood[id]<50)tips.push('Die Stimmung ist niedrig. Senke im Reichsrat die Steuern oder fördere den Ort.');
     if(n.type!=='castle'&&!G.routes.some(r=>r.a===id||r.b===id))tips.push('Baue Straßen bis zur Hauptburg. Dann fahren Händler und bringen Waren.');
-    if(CAPN[n.type]){const cc=capsOf(id),jobs=Object.values(cc).reduce((a,b)=>a+b,0),emp=Math.round(popN(id)*0.65);
+    if(CAPN[n.type]){const cc=capsShow(id),jobs=Object.values(cc).reduce((a,b)=>a+b,0),emp=Math.round(popShow(id)*0.65);
       if(emp<jobs*0.9&&lv<5)tips.push('Es fehlen Arbeiter. „Dorf fördern“ bringt mehr Einwohner und damit mehr Beschäftigte.')}
     if(n.type==='village'){
       if(rk===0&&lv>=5)tips.push('Kaufe Marktrecht: Der Ort wird Markt mit mehr Einwohnern, Handwerk und Steuern.');
@@ -3477,16 +3481,18 @@ function openNodeInfo(id){
   }
   let taxTip='';
   if(own===PL&&pp){
-    const K=G.K[PL],lv=G.lvl[id]||1,rk=rankOf(id);
-    taxTip=isC?(K.tax<2&&K.loy>=60?'Erhöhe im Reichsrat die Steuern. Das Volk ist zufrieden genug.':'Steuern hängen an Einwohnern und Zufriedenheit. Fördere Dörfer und halte das Volk zufrieden.')
-      :K.tax<2&&K.loy>=60?'Erhöhe im Reichsrat die Steuern. Das Volk ist zufrieden genug.'
-      :lv<5?'„Dorf fördern“ bringt mehr Einwohner und damit mehr Steuern.'
-      :rk===0&&n.type==='village'?'Marktrecht kaufen: Der Markt zahlt deutlich mehr Steuern.'
-      :rk===1?'Stadtrecht kaufen: Die Stadt zahlt noch mehr Steuern.'
-      :G.mood[id]<75?'Zufriedene Bewohner zahlen mehr: Wachturm, Handelsroute und Straßen heben die Stimmung.'
-      :'Mehr geht hier kaum: Der Ort zahlt schon gut.';
+    const lv=G.lvl[id]||1,rk=rankOf(id),hasR=G.routes.some(r=>r.a===id||r.b===id);
+    if(isC)taxTip='Fördere deine Dörfer und verbinde sie per Straße mit der Burg. Dann steigen die Steuern im Reich.';
+    else if(!hasR)taxTip='Baue eine Straße zur Hauptburg. Händler liefern Waren, und der Ort wird wohlhabender.';
+    else if(lv<5)taxTip='„Dorf fördern“: mehr Einwohner, mehr Arbeit, mehr Steuern.';
+    else if(n.type==='village'&&rk===0)taxTip='Kaufe Marktrecht. Der Markt wächst und zahlt deutlich mehr Steuern.';
+    else if(n.type==='village'&&rk===1&&!G.fort[id])taxTip='Baue einen Wachturm. Danach kannst du Stadtrecht kaufen.';
+    else if(n.type==='village'&&rk===1)taxTip='Kaufe Stadtrecht. Die Stadt zahlt noch mehr Steuern.';
+    else if(G.plund&&G.plund[id]>G.time)taxTip='Halte Feinde fern. Bis zur Erholung zahlt der Ort nur die Hälfte.';
+    else if(G.mood[id]<75)taxTip='Ein Wachturm schützt den Ort und hebt die Stimmung. Zufriedene Bewohner zahlen mehr.';
+    else taxTip='Mehr geht hier kaum: Der Ort ist voll entwickelt.';
   }
-  const tipHtml=own===PL&&(pp||isC)?'<h3>💡 Tipp</h3><p><small>'+(tips[0]||'Nichts zu tun: Der Ort läuft gut.')+'</small></p>'+(taxTip?'<p><small>🪙 '+taxTip+'</small></p>':''):'';
+  const tipHtml=own===PL&&(pp||isC)?'<h3>💡 Tipp</h3><p><small>'+(tips[0]||'Nichts zu tun: Der Ort läuft gut.')+'</small></p>'+(taxTip&&taxTip!==tips[0]?'<p><small>🪙 '+taxTip+'</small></p>':''):'';
   showOverlay('<h1>'+n.name+'</h1>'+sec('📍 Allgemein',g)+sec('👥 Bevölkerung',b)+sec('⚖️ Handel &amp; Wirtschaft',w)+tipHtml+'<button class="big" id="bClose">Schließen</button>');
   $('bClose').onclick=closeSheet;
 }
