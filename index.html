@@ -3077,7 +3077,7 @@ function nodeInfoHtml(id){
   }
   for(const kd of ['markt','stadt'])if(own===PL&&buildAllowed(PL,kd,id))h+='<button data-act="fort" data-v="'+kd+'"'+(canPay(PL,FORT[kd].cost,'bau')?'':' disabled')+'>'+FORT[kd].name+' · '+costText(FORT[kd].cost)+'</button>';
   if(own===PL&&buildAllowed(PL,'ausbau',id))h+='<button data-act="fort" data-v="ausbau"'+(canPay(PL,FORT.ausbau.cost,'bau')?'':' disabled')+'>Dorf fördern · '+costText(FORT.ausbau.cost)+'</button>';
-  h+='<button data-act="info">'+(PLACE_T.indexOf(n.type)>=0?'Info':'Dorfinfo')+'</button>';
+  h+='<button data-act="info">'+(PLACE_T.indexOf(n.type)>=0||n.type==='castle'?'Info':'Dorfinfo')+'</button>';
   h+='</div>';
   return h;
 }
@@ -3164,7 +3164,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.103 · 29.11.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.104 · 29.11.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3403,7 +3403,7 @@ function openPlaceInfo(id){
 }
 function openNodeInfo(id){
   const n=NODES[id],kn=G.known[id],own=kn?kn.owner:null;
-  const vague=own!==PL,pp=POPN[n.type]||0,CAPLAB={farm:'Feld',wood:'Holz',ore:'Erz',coal:'Kohle',craft:'Handwerk'};
+  const isC=n.type==='castle',vague=own!==PL,pp=POPN[n.type]||0,CAPLAB={farm:'Feld',wood:'Holz',ore:'Erz',coal:'Kohle',craft:'Handwerk'};
   const PRODLAB={farm:'Brot',wood:'Holz',ore:'Erz',coal:'Kohle',craft:'Waffen, Bögen'};
   const sec=(t,rows)=>rows.length?'<h3>'+t+'</h3>'+rows.join(''):'';
   const row=(a,b)=>'<div class="row"><span>'+a+'</span><b>'+b+'</b></div>';
@@ -3421,7 +3421,12 @@ function openNodeInfo(id){
   if(G.armies.some(a=>a.alive&&a.side!==PL&&a.at===id&&visibleAt(PL,n.x,n.y)))g.push(row('Achtung','Feindliches Heer vor Ort'));
   /* Bevölkerung */
   const b=[];
-  if(pp){
+  if(isC&&own){
+    const k=own,cp=Math.min(80,20+G.wall[k]*15+Math.floor(Math.min(G.K[k].stock.gold,1000)/100)*2+Math.floor(nodeHash(id,3)*8));
+    b.push(row('Bewohner',vague?'ein paar Dutzend':cp+' (Herrscherfamilie, Gesinde, Handwerker)'));
+    const hr=G.armies.filter(a=>a.alive&&a.side===k&&a.at===id);
+    b.push(row('Heer in der Burg',vague?'nicht einsehbar':hr.length?hr.reduce((s,a)=>s+troops(a),0)+' Mann':'keines'));
+  }else if(pp){
     b.push(row('Einwohner',vague?(pp>=400?'viele, vermutlich mehrere Hundert':pp>=200?'einige Hundert':'wenige, vielleicht ein paar Dutzend'):popN(id)));
     if(!vague)b.push(row('Erwerbstätige',Math.round(popN(id)*0.65)+' (Rest: Kinder, Alte, Kranke)'));
     if(own===PL&&G.lvl[id]){const mi=moodInfo(id);{const mo=Math.round(G.mood[id]),mt=Math.round(mi.target);b.push(row('Stimmung',mo+' %'+(Math.abs(mt-mo)>=1?' (maximal möglich bei aktueller Lage: '+mt+' %)':'')))}b.push(row('Einflüsse',mi.reasons.map(x=>x[0]+' '+(x[1]>=0?'+':'')+x[1]).join(', ')))}
@@ -3434,8 +3439,8 @@ function openNodeInfo(id){
       const cc=capsOf(id),keys=Object.keys(cc),jobs=keys.reduce((s,x)=>s+cc[x],0),emp=Math.round(popN(id)*0.65);
       w.push(row('Produziert',keys.map(x=>PRODLAB[x]).join(', ')));
       const bs=Math.min(emp,jobs);
-      w.push(row('Beschäftigte',bs+' von '+jobs+' möglichen ('+Math.round(100*bs/Math.max(1,jobs))+' % ausgelastet)'));
-      w.push(row('Stellen nach Art',keys.map(x=>CAPLAB[x]+' '+cc[x]).join(', ')));
+      if(!isC){w.push(row('Beschäftigte',bs+' von '+jobs+' möglichen ('+Math.round(100*bs/Math.max(1,jobs))+' % ausgelastet)'));
+      w.push(row('Stellen nach Art',keys.map(x=>CAPLAB[x]+' '+cc[x]).join(', ')))}
     }
   }
   if(own===PL&&pp)w.push(row('Stadtkasse','🪙 '+cashOf(id)+' (bis Monatsende: '+taxOf(id)+')'));
@@ -3444,7 +3449,16 @@ function openNodeInfo(id){
   if(own===PL&&n.type!=='castle')w.push(row('Handelsroute',G.routes.some(r=>r.a===id||r.b===id)?'ja – Händler liefern zur Burg':'nein – baue Straßen zur Hauptburg'));
   /* Tipp: der wichtigste Hebel für diesen Ort */
   const tips=[];
-  if(own===PL&&pp){
+  if(own===PL&&isC){
+    const k=PL,ob=G.K[k].orders.build;
+    const open=Object.keys(NODES).filter(i=>G.own[i]===k&&NODES[i].type!=='castle'&&CAPN[NODES[i].type]&&!G.routes.some(r=>r.a===i||r.b===i));
+    if(G.wall[k]<2&&!ob.some(x=>x.kind==='mauer'))tips.push('Baue die Burgmauer'+(G.wall[k]?' Stufe 2':'')+': Sie macht die Burg im Kampf viel stärker.');
+    if(open.length)tips.push(open.length+' Ort'+(open.length>1?'e':'')+' ohne Handelsroute, z. B. '+NODES[open[0]].name+'. Baue Straßen zur Burg, dann liefern Händler Waren.');
+    if(!G.armies.some(a=>a.alive&&a.side===k&&a.at===id))tips.push('Kein Heer in der Burg. Rekrutiere Truppen oder rufe ein Heer zurück.');
+    const nf=Object.keys(NODES).filter(i=>G.own[i]===k&&NODES[i].type!=='castle'&&CAPN[NODES[i].type]&&buildAllowed(k,'schanze',i));
+    if(nf.length)tips.push('Baue einen Wachturm, z. B. in '+NODES[nf[0]].name+'. Das schützt vor Plünderung.');
+  }
+  if(own===PL&&pp&&!isC){
     const rk=rankOf(id),lv=G.lvl[id]||1;
     if(G.plund&&G.plund[id]>G.time)tips.push('Der Ort erholt sich noch von der Plünderung. Halte Feinde fern, dann läuft er bald wieder voll.');
     if((G.unrest||{})[id]>0.5)tips.push('Das Volk murrt und blickt zum Nachbarn. Senke die Steuern, sonst fällt der Ort ab.');
@@ -3457,9 +3471,10 @@ function openNodeInfo(id){
       else if(rk===1&&!G.fort[id])tips.push('Baue einen Wachturm. Er ist Voraussetzung für das Stadtrecht.');
       else if(rk===1)tips.push('Kaufe Stadtrecht: Mauer, Rat und viel mehr Steuern.');
     }
-    if(lv<5&&n.type!=='castle')tips.push('„Dorf fördern“ steigert Einwohner, Stellen und Steuern.');
+    if(lv<5)tips.push('„Dorf fördern“ steigert Einwohner, Stellen und Steuern.');
+    if(buildAllowed(PL,'schanze',id))tips.push('Baue einen Wachturm: Er schützt den Ort vor Plünderung und hebt die Stimmung.');
   }
-  const tipHtml=own===PL&&pp?'<h3>💡 Tipp</h3><p><small>'+(tips[0]||'Nichts zu tun: Der Ort läuft gut.')+'</small></p>':'';
+  const tipHtml=own===PL&&(pp||isC)?'<h3>💡 Tipp</h3><p><small>'+(tips[0]||'Nichts zu tun: Der Ort läuft gut.')+'</small></p>':'';
   showOverlay('<h1>'+n.name+'</h1>'+sec('📍 Allgemein',g)+sec('👥 Bevölkerung',b)+sec('⚖️ Handel &amp; Wirtschaft',w)+tipHtml+'<button class="big" id="bClose">Schließen</button>');
   $('bClose').onclick=closeSheet;
 }
