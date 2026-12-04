@@ -740,7 +740,7 @@ function canPay(k,c,cat){const s=G.K[k].stock;for(const r in c)if(s[r]<c[r]-1e-9
 function pay(k,c,cat){const K=G.K[k],s=K.stock;K.pb=potBau(k);for(const r in c)s[r]-=c[r];if(cat==='bau'&&c.gold)K.pb-=c.gold;K.pb=clamp(K.pb,0,s.gold)}
 function refund(k,c,cat){const K=G.K[k],s=K.stock;K.pb=potBau(k);for(const r in c)s[r]+=c[r];if(cat==='bau'&&c.gold)K.pb+=c.gold;K.pb=clamp(K.pb,0,s.gold)}
 const RICON={food:'🍞',wood:'🪵',ore:'⛰️',coal:'⚫',iron:'🔩',gold:'🪙',arms:'⚔️',bows:'🏹',ammo:'🪶',cannons:'🪨'};
-const UICON={inf:'🛡️',bow:'🏹',cav:'🐎',can:'🪨',scout:'👁️'};
+const UICON={inf:'🛡️',bow:'🏹',cav:'🐎',can:'<svg viewBox="0 0 24 20" width="1.15em" height="1em" style="vertical-align:-.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14h17M5 14l5-7M14 14l-4-7M10 7L4 2M3 2.5l3.5 1"/><circle cx="6" cy="17" r="2.2"/><circle cx="16" cy="17" r="2.2"/><circle cx="3.2" cy="3" r="1.3" fill="currentColor"/></svg>',scout:'👁️'};
 const costText=c=>Object.keys(c).filter(r=>c[r]>0).map(r=>{const lack=G&&G.K&&G.K[PL]&&G.K[PL].stock[r]<c[r];return '<span class="ic'+(lack?' lack':'')+'">'+RICON[r]+'<b>'+c[r]+'</b></span>'}).join('');
 const stockText=ks=>ks.map(r=>'<span class="ic">'+RICON[r]+'<b>'+Math.floor(G.K[PL].stock[r])+'</b></span>').join('');
 const fmtTime=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
@@ -3171,7 +3171,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.113 · 04.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.114 · 04.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
