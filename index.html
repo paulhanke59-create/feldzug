@@ -2302,12 +2302,11 @@ function drawMineArt(c,col,dk,coal){
 }
 function drawLumberArt(c,col,dk){
   c.fillStyle='rgba(50,35,20,.25)';c.beginPath();c.ellipse(0,15,30,7,0,0,6.283);c.fill();
-  /* Eichen */
-  for(const [x,y,s] of [[-27,9,8],[27,7,9]]){
-    c.fillStyle='#4B3420';c.fillRect(x-1.4,y-1,2.8,8);
-    c.fillStyle='#355E2B';c.strokeStyle='#1F3B1C';c.lineWidth=.7;
-    for(const [dx,dy,r] of [[0,-s*0.9,s*0.7],[-s*0.5,-s*0.4,s*0.55],[s*0.5,-s*0.4,s*0.55]]){c.beginPath();c.arc(x+dx,y+dy,r,0,6.283);c.fill();c.stroke()}
-    c.fillStyle='#5A9040';c.beginPath();c.arc(x-s*0.2,y-s*1.05,s*0.35,0,6.283);c.fill();
+  /* Tannen */
+  for(const [x,y,s] of [[-27,10,9],[27,8,10],[-20,12,6]]){
+    c.fillStyle='#4B3420';c.fillRect(x-1.2,y-2,2.4,5);
+    c.strokeStyle='#17301A';c.lineWidth=.7;
+    [['#2F5A32',0],['#3A6B3A',-s*0.55],['#477A42',-s*1.1]].forEach(([f,dy],i)=>{const w=s*(0.95-i*0.22);c.fillStyle=f;c.beginPath();c.moveTo(x-w,y+dy);c.lineTo(x,y+dy-s*0.9);c.lineTo(x+w,y+dy);c.closePath();c.fill();c.stroke()});
   }
   /* Hütte */
   hut(c,-12,-1,17,12,true);
@@ -2316,9 +2315,10 @@ function drawLumberArt(c,col,dk){
   c.fillStyle='#A9794A';c.strokeStyle='#5A3E22';c.lineWidth=1;c.fillRect(8,3,17,3.4);c.strokeRect(8,3,17,3.4);
   c.fillStyle='#D8B07A';c.beginPath();c.ellipse(8,4.7,1.5,1.7,0,0,6.283);c.fill();
   /* Holzstapel */
-  for(let i=0;i<3;i++)for(let j=0;j<=i;j++){const x=-25+j*7-i*3.5+7,y=17-i*5.2;
-    c.fillStyle='#A9794A';c.strokeStyle='#5A3E22';c.lineWidth=.9;c.beginPath();c.arc(x,y,3.4,0,6.283);c.fill();c.stroke();
-    c.fillStyle='#D8B07A';c.beginPath();c.arc(x,y,1.5,0,6.283);c.fill()}
+  /* Stapel liegender Stämme */
+  for(let r=0;r<3;r++){const y=19-r*4.2,n=3-(r>1?1:0);for(let q=0;q<n;q++){const x=-38+q*0+ (r%2?2:0);
+    c.fillStyle=r%2?'#9A6B40':'#A9794A';c.strokeStyle='#5A3E22';c.lineWidth=.8;c.fillRect(-36+(r%2?2:0),y-1.8,16,3.6);c.strokeRect(-36+(r%2?2:0),y-1.8,16,3.6);break}
+    c.fillStyle='#D8B07A';c.beginPath();c.ellipse(-36+(r%2?2:0),y,1.2,1.8,0,0,6.283);c.fill();c.stroke()}
   /* gefällter Stamm */
   c.fillStyle='#8A6A44';c.strokeStyle='#4A3622';c.lineWidth=.9;c.fillRect(12,15,15,4);c.strokeRect(12,15,15,4);c.fillStyle='#D8B07A';c.beginPath();c.ellipse(12,17,1.4,2,0,0,6.283);c.fill();c.stroke();
   if(col)flag(c,-14,-4,col,dk,19);
@@ -3171,7 +3171,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.114 · 04.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.115 · 04.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
