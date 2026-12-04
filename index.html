@@ -19,6 +19,21 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 .mbar{height:5px;border-radius:3px;background:rgba(0,0,0,.35);margin-bottom:5px;overflow:hidden}
 .mbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c8901e,#f5d04c)}
 .cal.flash b{animation:glow .6s}
+@keyframes dflick{0%{transform:scale(1,1) skewX(0)}50%{transform:scale(.88,1.18) skewX(3deg)}100%{transform:scale(1.08,.9) skewX(-3deg)}}
+@keyframes dsmoke{0%{transform:translate(0,0) scale(.7);opacity:0}15%{opacity:.7}100%{transform:translate(30px,-150px) scale(2.1);opacity:0}}
+@keyframes dember{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-170px);opacity:0}}
+@keyframes dwave{0%{transform:skewY(0) scaleX(1)}50%{transform:skewY(5deg) scaleX(.9)}100%{transform:skewY(-3deg) scaleX(1.04)}}
+@keyframes dglow{0%{opacity:.55}100%{opacity:.9}}
+.dfl{transform-box:fill-box;transform-origin:50% 100%;animation:dflick .45s ease-in-out infinite alternate}
+.dsm{animation:dsmoke 7s linear infinite}
+.dem{animation:dember 4s linear infinite}
+.dfw{transform-box:fill-box;transform-origin:0 50%;animation:dwave 1.3s ease-in-out infinite alternate}
+.dgl{animation:dglow 1.1s ease-in-out infinite alternate}
+#card.defeat{padding:0;overflow:hidden;background:#120a0c;border-color:#3a1a14;color:#ecd9b8}
+#card.defeat .dtxt{padding:10px 18px 18px;text-align:center}
+#card.defeat h1{margin:4px 0 6px;font-size:26px;letter-spacing:2px;color:#ffd9a0;text-shadow:0 2px 8px #000}
+#card.defeat p{margin:4px 0;font-size:14px;color:#d8c4a0}
+#card.defeat .x{display:none}
 @keyframes glow{50%{text-shadow:0 0 10px #ffd34d,0 0 4px #fff2b0;color:#fff}}
 .rc{flex:1;display:flex;align-items:center;gap:4px;background:rgba(0,0,0,.28);border:1px solid rgba(214,176,98,.4);border-radius:9px;padding:2px 5px;min-width:0}
 .rc svg{flex:0 0 26px;width:26px;height:26px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
@@ -3152,7 +3167,7 @@ function updateHud(){
 /* ---------- Fenster ---------- */
 function showOverlay(html){
   const c=$('card'),open=!$('overlay').classList.contains('hide'),t=(html.match(/<h1>(.*?)<\/h1>/)||[])[1],keep=open&&t&&t===c._title?c.scrollTop:0;
-  c._title=t;
+  c._title=t;c.classList.remove('defeat');
   c.innerHTML='<button class="x" id="bX" aria-label="Schließen">✕</button>'+html;$('overlay').classList.remove('hide');c.scrollTop=keep}
 function hideOverlay(){$('overlay').classList.add('hide')}
 $('overlay').addEventListener('click',e=>{if(e.target.id==='overlay'&&G&&!G.over&&!introOpen)hideOverlay()});
@@ -3171,7 +3186,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.115 · 04.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.116 · 04.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3182,11 +3197,83 @@ function showIntro(){
   if($('bLoad'))$('bLoad').onclick=()=>{if(!loadGame()){$('bLoad').textContent='Laden fehlgeschlagen'}};
   $('bStart2').onclick=()=>{introOpen=false;hideOverlay()};
 }
+function defeatArt(){
+  let sd=7;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+  const fl=(x,y,sc,d)=>'<g transform="translate('+x+' '+y+') scale('+sc+')"><g class="dfl" style="animation-delay:-'+d.toFixed(2)+'s"><path d="M0 0C-14-16-6-28-3-46 8-28 20-22 15-8 12 2 0 6 0 0Z" fill="#f0601a"/><path d="M1 0C-8-10-3-20-1-30 6-20 11-14 8-5 6 0 2 3 1 0Z" fill="#ffb02e"/><path d="M1 0C-3-5-1-10 0-14 3-10 4-6 3-2 2 0 1 1 1 0Z" fill="#fff0a8"/></g></g>';
+  const cren=(x,y,w,n)=>{const d=w/(n*2-1);let o='';for(let i=0;i<n;i++)o+='<rect x="'+(x+i*2*d).toFixed(1)+'" y="'+(y-8)+'" width="'+d.toFixed(1)+'" height="9"/>';return o};
+  let o='<svg viewBox="0 0 470 330" width="100%" style="display:block" xmlns="http://www.w3.org/2000/svg"><defs>'
+   +'<linearGradient id="dsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0a1a"/><stop offset=".45" stop-color="#3a1424"/><stop offset=".8" stop-color="#a8381c"/><stop offset="1" stop-color="#f08a28"/></linearGradient>'
+   +'<radialGradient id="dhalo" cx=".5" cy=".6" r=".5"><stop offset="0" stop-color="#ff8a2a" stop-opacity=".85"/><stop offset="1" stop-color="#ff5a1a" stop-opacity="0"/></radialGradient>'
+   +'<linearGradient id="dwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a28"/><stop offset="1" stop-color="#0e0a0b"/></linearGradient>'
+   +'<linearGradient id="dgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0e0c"/><stop offset="1" stop-color="#050303"/></linearGradient>'
+   +'<radialGradient id="dvg" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient>'
+   +'<filter id="dbl"><feGaussianBlur stdDeviation="7"/></filter><filter id="dbs"><feGaussianBlur stdDeviation="2"/></filter><filter id="dbg"><feGaussianBlur stdDeviation="18"/></filter>'
+   +'</defs><rect width="470" height="330" fill="url(#dsky)"/>';
+  for(let i=0;i<46;i++)o+='<circle cx="'+(R()*470).toFixed(0)+'" cy="'+(R()*120).toFixed(0)+'" r="'+(0.5+R()*1.1).toFixed(1)+'" fill="#fff" opacity="'+(0.25+R()*0.6).toFixed(2)+'"/>';
+  o+='<circle cx="395" cy="62" r="20" fill="#e8d2b0" opacity=".55" filter="url(#dbs)"/>';
+  // Berge
+  const mt=(y,c,a,sd0)=>{sd=sd0;let p='M0 '+y,x=0;while(x<470){x+=30+R()*40;p+=' L'+x.toFixed(0)+' '+(y-4-R()*a).toFixed(0)}return '<path d="'+p+' V330 H0Z" fill="'+c+'"/>'};
+  o+=mt(232,'#4a1a22',50,3)+mt(246,'#2a0f14',34,9);
+  o+='<ellipse cx="235" cy="215" rx="230" ry="110" fill="url(#dhalo)" class="dgl"/>';
+  // Rauch hinten
+  o+='<g fill="#1a1214" filter="url(#dbl)">';
+  [[150,150,0],[320,140,2.3],[235,120,4.6],[190,160,1.2],[285,160,3.4]].forEach(a=>o+='<circle class="dsm" cx="'+a[0]+'" cy="'+a[1]+'" r="26" style="animation-delay:-'+a[2]+'s"/>');
+  o+='</g>';
+  // Burg
+  const cx=235,b=262;
+  o+='<g fill="url(#dwall)">'
+   +'<rect x="'+(cx-150)+'" y="'+(b-70)+'" width="300" height="70"/>'
+   +'<rect x="'+(cx-52)+'" y="'+(b-130)+'" width="104" height="130"/>'
+   +'<rect x="'+(cx-172)+'" y="'+(b-112)+'" width="44" height="112"/><rect x="'+(cx+128)+'" y="'+(b-124)+'" width="44" height="124"/>'
+   +'<rect x="'+(cx-22)+'" y="'+(b-172)+'" width="44" height="60"/></g>'
+   +'<g fill="#120c0d">'+cren(cx-150,b-70,300,16)+cren(cx-52,b-130,104,6)+cren(cx-172,b-112,44,4)+cren(cx+128,b-124,44,4)+cren(cx-22,b-172,44,4)+'</g>'
+   +'<g fill="#2a1612"><path d="M'+(cx-176)+' '+(b-112)+'L'+(cx-150)+' '+(b-158)+' '+(cx-124)+' '+(b-112)+'Z" opacity=".0"/></g>'
+   +'<path d="M'+(cx-24)+' '+(b-172)+'L'+cx+' '+(b-218)+' '+(cx+24)+' '+(b-172)+'Z" fill="#1a0e0e"/>'
+   +'<path d="M'+(cx-176)+' '+(b-112)+'L'+(cx-150)+' '+(b-160)+' '+(cx-124)+' '+(b-112)+'Z" fill="#1a0e0e"/>'
+   +'<path d="M'+(cx+124)+' '+(b-124)+'L'+(cx+150)+' '+(b-170)+' '+(cx+176)+' '+(b-124)+'Z" fill="#1a0e0e"/>';
+  // Steinfugen
+  o+='<g stroke="#000" stroke-opacity=".35" stroke-width=".8">';
+  for(let y=b-66;y<b;y+=9)o+='<path d="M'+(cx-150)+' '+y+'H'+(cx+150)+'"/>';
+  for(let y=b-126;y<b-72;y+=9)o+='<path d="M'+(cx-52)+' '+y+'H'+(cx+52)+'"/>';
+  o+='</g>';
+  // Torbogen mit Glut
+  o+='<path d="M'+(cx-20)+' '+b+'V'+(b-34)+'a20 20 0 0 1 40 0V'+b+'z" fill="#050202"/><path d="M'+(cx-20)+' '+b+'V'+(b-34)+'a20 20 0 0 1 40 0V'+b+'z" fill="#ff7a20" class="dgl" opacity=".35"/>'
+   +'<g stroke="#2a1a14" stroke-width="2"><path d="M'+(cx-12)+' '+(b-48)+'V'+b+'M'+cx+' '+(b-54)+'V'+b+'M'+(cx+12)+' '+(b-48)+'V'+b+'"/></g>';
+  // Fenster
+  const win=[[cx-30,b-110],[cx+20,b-110],[cx-30,b-90],[cx+22,b-92],[cx-160,b-92],[cx-152,b-70],[cx+144,b-100],[cx+152,b-78],[cx-8,b-150],[cx+120,b-44],[cx-110,b-40],[cx+70,b-46]];
+  win.forEach((w,i)=>o+='<g><rect x="'+w[0]+'" y="'+w[1]+'" width="6" height="12" rx="3" fill="#ff8a1a" filter="url(#dbs)"/><rect x="'+w[0]+'" y="'+w[1]+'" width="6" height="12" rx="3" fill="#ffd060" class="dgl" style="animation-delay:-'+(i*0.17).toFixed(2)+'s"/></g>');
+  // Flammen
+  const fls=[[cx-150,b-112,1.7],[cx-120,b-70,1.4],[cx-70,b-70,1.2],[cx-30,b-130,1.9],[cx+10,b-130,1.6],[cx+50,b-130,1.7],[cx+150,b-124,2],[cx+110,b-70,1.5],[cx+60,b-70,1.2],[cx,b-172,1.5],[cx-14,b-100,1.2],[cx+28,b-80,1],[cx-92,b-70,1]];
+  fls.forEach((f,i)=>o+=fl(f[0],f[1],f[2]*0.62,i*0.21));
+  // Feindbanner
+  o+='<path d="M'+(cx+150)+' '+(b-168)+'V'+(b-222)+'" stroke="#bbb" stroke-width="2"/><g class="dfw"><path d="M'+(cx+151)+' '+(b-222)+'h40l-9 10 9 10h-40z" fill="#7a1010" stroke="#300" stroke-width=".6"/><circle cx="'+(cx+166)+'" cy="'+(b-212)+'" r="3.4" fill="#e0c070"/></g>';
+  // Zerfetzte eigene Fahne am Turm
+  o+='<path d="M'+(cx-150)+' '+(b-160)+'V'+(b-196)+'" stroke="#888" stroke-width="1.6"/><path d="M'+(cx-149)+' '+(b-196)+'l16 4-5 5 7 4-8 3 5 6-15-2z" fill="#2c4f9a" opacity=".85"/>';
+  // Vordergrund
+  o+='<path d="M0 262q60-16 130-8t135-6 205 4V330H0z" fill="url(#dgr)"/>';
+  // Belagerungsleiter + Katapult-Silhouette
+  o+='<g stroke="#0a0606" stroke-width="3" fill="none"><path d="M'+(cx-96)+' '+b+'l-22-90M'+(cx-82)+' '+b+'l-22-90"/>';
+  for(let i=1;i<7;i++)o+='<path d="M'+(cx-96-i*3.2)+' '+(b-i*13)+'h14"/>';
+  o+='</g><g fill="#080404"><path d="M40 290l50-6 6-30 4 30 40 4v8H40z"/><path d="M60 290l12-52 6 2-8 50z"/><path d="M62 238l-16-26 10 2 10 20z"/><circle cx="52" cy="212" r="7"/><circle cx="62" cy="298" r="9"/><circle cx="118" cy="298" r="9"/></g>';
+  // Feindsoldaten
+  const sol=(x,y,h,sp)=>'<g fill="#050303"><circle cx="'+x+'" cy="'+(y-h)+'" r="'+(h*0.12)+'"/><path d="M'+(x-h*0.16)+' '+(y-h*0.86)+'h'+(h*0.32)+'l'+(h*0.1)+' '+(h*0.46)+'h'+(-h*0.52)+'z"/><rect x="'+(x-h*0.14)+'" y="'+(y-h*0.4)+'" width="'+(h*0.1)+'" height="'+(h*0.4)+'"/><rect x="'+(x+h*0.04)+'" y="'+(y-h*0.4)+'" width="'+(h*0.1)+'" height="'+(h*0.4)+'"/>'+(sp?'<rect x="'+(x+h*0.3)+'" y="'+(y-h*1.5)+'" width="1.6" height="'+(h*1.5)+'"/><path d="M'+(x+h*0.3-2)+' '+(y-h*1.5)+'l2.6-8 2.6 8z"/>':'')+'</g>';
+  [[300,312,52,1],[330,318,58,1],[360,310,50,0],[395,318,60,1],[425,312,54,1],[455,320,56,0],[250,318,48,1]].forEach(a=>o+=sol(a[0],a[1],a[2],a[3]));
+  // Rauch vorn + Funken
+  o+='<g fill="#120a0b" filter="url(#dbl)" opacity=".8">';
+  [[120,200,1],[360,196,3.1],[235,170,5.2]].forEach(a=>o+='<circle class="dsm" cx="'+a[0]+'" cy="'+a[1]+'" r="22" style="animation-delay:-'+a[2]+'s"/>');
+  o+='</g>';
+  for(let i=0;i<34;i++){const x=110+R()*250,y=120+R()*130,dx=(R()*80-30).toFixed(0);o+='<circle class="dem" cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" r="'+(0.9+R()*1.6).toFixed(1)+'" fill="#ffb347" style="--dx:'+dx+'px;animation-delay:-'+(R()*4).toFixed(2)+'s;animation-duration:'+(3+R()*3).toFixed(1)+'s"/>'}
+  o+='<rect width="470" height="330" fill="url(#dvg)"/></svg>';
+  return o;
+}
 function showGameOver(){
   introOpen=true;
   const won=G.over.winner===PL;
-  showOverlay('<h1>'+(won?'Sieg!':'Niederlage')+'</h1><p>'+G.over.reason+'</p><p>Spielzeit: '+fmtTime(G.time)+' · '+dateInfo(G.time).m+' Monate</p><button class="big main" id="bAgain">Neues Spiel</button>');
-  $('bAgain').onclick=()=>{startGame();showIntro()};
+  const fin='<p>Spielzeit: '+fmtTime(G.time)+' · '+dateInfo(G.time).m+' Monate</p><button class="big main" id="bAgain">Neues Spiel</button>'+(saveInfo()?'<button class="big main" id="bLoad2">Spielstand laden (Monat '+saveInfo().m+')</button>':'');
+  if(won)showOverlay('<h1>Sieg!</h1><p>'+G.over.reason+'</p>'+fin);
+  else{showOverlay(defeatArt()+'<div class="dtxt"><h1>Niederlage</h1><p>'+G.over.reason+'</p>'+fin+'</div>');$('card').classList.add('defeat')}
+  $('bAgain').onclick=()=>{$('card').classList.remove('defeat');startGame();showIntro()};
+  if($('bLoad2'))$('bLoad2').onclick=()=>{$('card').classList.remove('defeat');if(!loadGame())$('bLoad2').textContent='Laden fehlgeschlagen';else{introOpen=false;hideOverlay()}};
 }
 function showScroll(){
   const di=dateInfo(G.time),s=$('scroll');
