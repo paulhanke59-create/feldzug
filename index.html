@@ -3171,7 +3171,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.112 · 29.11.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.113 · 04.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3432,7 +3432,7 @@ function openNodeInfo(id){
     const k=own,cp=Math.min(80,20+G.wall[k]*15+Math.floor(Math.min(G.K[k].stock.gold,1000)/100)*2+Math.floor(nodeHash(id,3)*8));
     b.push(row('Bewohner',vague?'ein paar Dutzend':cp+' (Herrscherfamilie, Gesinde, Handwerker)'));
     const hr=G.armies.filter(a=>a.alive&&a.side===k&&a.at===id);
-    b.push(row('Heer in der Burg',vague?'nicht einsehbar':hr.length?hr.reduce((s,a)=>s+troops(a),0)+' Mann':'keines'));
+    b.push(row('Heer in der Burg',vague?'nicht einsehbar':hr.length?(()=>{const u={};for(const a of hr)for(const x of UK)u[x]=(u[x]||0)+(a.units[x]||0);const men=(u.inf||0)+(u.bow||0)+(u.cav||0)+(u.scout||0);return men+' Mann ('+UK.filter(x=>u[x]).map(x=>UICON[x]+u[x]).join(' ')+')'})():'keines'));
   }else if(pp){
     b.push(row('Einwohner',vague?(pp*dsc(id)>=250?'viele, vermutlich mehrere Hundert':pp*dsc(id)>=100?'einige Hundert':'wenige, vielleicht ein paar Dutzend'):popShow(id)));
     if(!vague)b.push(row('Erwerbstätige',Math.round(popShow(id)*0.65)+' (Rest: Kinder, Alte, Kranke)'));
