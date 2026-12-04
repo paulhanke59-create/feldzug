@@ -1604,7 +1604,7 @@ function terrBonus(a){
   let b=1;
   if(a.at!==null){
     const n=NODES[a.at];
-    if(n.type==='castle'&&G.own[n.id]===a.side)b*=1.25+0.65*G.wall[a.side];
+    if(n.type==='castle'&&G.own[n.id]===a.side)b*=1+(0.25+0.65*G.wall[a.side])*(1-breachOf(n.id));
     else if(n.type==='tower')b*=1.25;
     else if(isEco(n))b*=1.1;
     const f=G.fort[n.id];
@@ -1707,8 +1707,9 @@ function collisions(){
     }
   }
 }
+const breachOf=id=>(G.breach&&G.breach[id])||0;
 function walled(def,att){
-  return def.at!==null&&NODES[def.at].type==='castle'&&G.own[def.at]===def.side;
+  return def.at!==null&&NODES[def.at].type==='castle'&&G.own[def.at]===def.side&&breachOf(def.at)<1;
 }
 /* Belagerung: Je mehr Katapulte, desto härter trifft der Angreifer die Burgbesatzung. Ohne Katapulte fallen nur einzelne Krieger. */
 function wallBattle(def,att){
@@ -1730,6 +1731,13 @@ function wallBattle(def,att){
     const me=att.side===PL?lA:lD,he=att.side===PL?lD:lA;
     logMsg('Belagerung von '+NODES[def.at].name+(sg>0?' (Katapulte!)':'')+': Verluste du '+me+', Gegner '+he+'.','battle');
   }
+  /* Katapulte schlagen Bresche: je mehr Katapulte, desto schneller fallen die Mauern */
+  {const cn=PA.reduce((t,z)=>t+(z.units.can||0),0);
+   if(cn>0){G.breach=G.breach||{};const before=breachOf(def.at),res=120+140*G.wall[def.side];
+     G.breach[def.at]=Math.min(1,before+cn*8*mk/res);
+     const now=G.breach[def.at];
+     if(now>=1&&before<1&&(att.side===PL||def.side===PL))logMsg('Die Mauern von '+NODES[def.at].name+' sind durchbrochen! Jetzt kämpft Heer gegen Heer.','battle');
+     else if(Math.floor(now*5)>Math.floor(before*5)&&(att.side===PL||def.side===PL))logMsg('Die Mauern von '+NODES[def.at].name+' werden beschädigt: '+'▰'.repeat(Math.floor(now*5))+'▱'.repeat(5-Math.floor(now*5)),'battle')}}
   for(const z of PA.concat(PD))checkDestroyed(z);
 }
 
@@ -1926,6 +1934,9 @@ function capitalThreat(){
   return best;
 }
 function secondTick(){
+  if(G.breach)for(const id in G.breach){
+    if(!G.armies.some(x=>x.alive&&x.side!==G.own[id]&&x.at===id||x.alive&&x.side!==G.own[id]&&dist(armyPos(x),NODES[id])<COLLIDE_DIST*1.6)){G.breach[id]=Math.max(0,G.breach[id]-0.006);if(G.breach[id]<=0)delete G.breach[id]}
+  }
 
   if(G.time>=G.nextMonth)monthEnd();
   for(const k of aliveKings())completeOrders(k);
@@ -3219,7 +3230,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.122 · 04.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.123 · 04.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3551,6 +3562,7 @@ function openNodeInfo(id){
   if(isC&&own){
     const k=own,cp=Math.min(80,20+G.wall[k]*15+Math.floor(Math.min(G.K[k].stock.gold,1000)/100)*2+Math.floor(nodeHash(id,3)*8));
     b.push(row('Bewohner',vague?'ein paar Dutzend':cp+' (Herrscherfamilie, Gesinde, Handwerker)'));
+    {const br=breachOf(id);if(br>0.02){const q=Math.ceil(br*5);b.push(row('Mauer beschädigt','▰'.repeat(q)+'▱'.repeat(5-q)))}}
     const hr=G.armies.filter(a=>a.alive&&a.side===k&&a.at===id);
     b.push(row('Heer in der Burg',vague?'nicht einsehbar':hr.length?(()=>{const u={};for(const a of hr)for(const x of UK)u[x]=(u[x]||0)+(a.units[x]||0);const men=(u.inf||0)+(u.bow||0)+(u.cav||0)+(u.scout||0);return men+' Mann ('+UK.filter(x=>u[x]).map(x=>UICON[x]+u[x]).join(' ')+')'})():'keines'));
   }else if(pp){
