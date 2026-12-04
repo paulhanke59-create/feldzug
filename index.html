@@ -1626,6 +1626,12 @@ function armyPower(a){
   return s;
 }
 const strength=a=>Math.round(armyPower(a));
+/* Siegchance: Stärke mit Zufallsfaktor 0,85–1,15 je Seite, wie in resolveBattle */
+function winChance(pm,pe){
+  if(pe<=0)return 1;if(pm<=0)return 0;
+  let w=0,t=0;for(let i=0;i<=24;i++)for(let j=0;j<=24;j++){const ra=0.85+i*0.0125,rb=0.85+j*0.0125;t++;if(pm*ra>=pe*rb)w++}
+  return w/t;
+}
 function applyLoss(a,f){for(const k of UK)a.units[k]=Math.floor(a.units[k]*(1-f))}
 function resolveBattle(x,y){
   const site=armyPos(x),sa=x.side,sb=y.side;
@@ -3100,6 +3106,12 @@ function nodeInfoHtml(id){
   else if(kf)h+='<div class="tag">'+FORT[kf.type].name+' ('+KINGS[kf.owner].name+')</div>';
   const here=G.armies.filter(x=>x.alive&&x.side===PL&&x.at===id);
   if(here.length){h+='<div class="armyhere"><span class="ah">Heere hier:</span>'+here.map(x=>'<button class="chip'+(x===a?' sel':'')+'" data-act="sel" data-id="'+x.id+'">'+(x===a?'✔ ':'')+x.name+' · 💪'+strength(x)+(x.units.can?' '+UICON.can+x.units.can:'')+'</button>').join('')+'</div>'}
+  {const foes=G.armies.filter(x=>x.alive&&x.side!==PL&&x.at===id&&visibleAt(PL,NODES[id].x,NODES[id].y));
+   if(foes.length){
+     const fs=foes.reduce((t,x)=>t+armyPower(x),0),fp=foes.reduce((t,x)=>t+armyPower(x)*terrBonus(x),0);
+     let t='<div class="tag">⚔️ Gegner hier: 💪 ca. '+(Math.round(fs/10)*10);
+     if(a){const pm=armyPower(a)*(a.at===id?terrBonus(a):1),pc=Math.round(100*winChance(pm,fp));t+=' · 🎲 Siegchance '+pc+' % '+(pc>=65?'🟢':pc>=40?'🟡':'🔴')}
+     h+=t+'</div>'}}
   h+='<div class="btns">';
   if(a&&a.at!==id){
     const pv=previewSegs(a,id);
@@ -3206,7 +3218,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.118 · 04.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.119 · 04.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3858,7 +3870,7 @@ updateHud();
 showIntro();
 requestAnimationFrame(loop);
 
-window.__game={openPlaceInfo,plunderNode,cashOf,occupy,openNodeInfo,taxOf,coinsOf,orderRoad,view,get G(){return G},roadGap,roadReach,get bg(){return bg},render,updateHud,handleTap,planArmy,resolveBattle,supplyInfo,aiDecide,newGame,troops,
+window.__game={nodeInfoHtml,openPlaceInfo,plunderNode,cashOf,occupy,openNodeInfo,taxOf,coinsOf,orderRoad,view,get G(){return G},roadGap,roadReach,get bg(){return bg},render,updateHud,handleTap,planArmy,resolveBattle,supplyInfo,aiDecide,newGame,troops,
   NODES,EDGES,EMAP,KINGS,KIDS,PL,routeCost,splitArmy,splitFrac,mergeArmies,sideArmies,selArmy,speedOf,advice,step,simulate,
   econPlan,orderRecruit,orderBuild,monthEnd,owned,aliveKings,addRoute,removeRoute,canPay,openEco,openMil,showMonthReport,exploredPct,
   set seed(s){G.rnd=mulberry32(s)}};
