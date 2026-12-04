@@ -2566,6 +2566,24 @@ function drawFigure(x,y,col,dk,s,bob){
   ctx.fillStyle='#e8c9a0';ctx.beginPath();ctx.arc(x,y-s*1.0,s*.55,0,6.283);ctx.fill();ctx.stroke();
   ctx.fillStyle='#8a8f96';ctx.beginPath();ctx.arc(x,y-s*1.15,s*.58,Math.PI,0);ctx.fill();
 }
+function drawRider(x,y,col,dk,s,bob){
+  y+=bob;const c=ctx;
+  c.fillStyle='rgba(40,28,14,.28)';c.beginPath();c.ellipse(x,y+s*1.6,s*1.5,s*0.4,0,0,6.283);c.fill();
+  /* Pferd */
+  c.fillStyle='#6b4a2e';c.strokeStyle='#3a2616';c.lineWidth=.8;
+  c.beginPath();c.ellipse(x,y+s*0.5,s*1.45,s*0.75,0,0,6.283);c.fill();c.stroke();
+  c.beginPath();c.moveTo(x+s*1.0,y+s*0.1);c.lineTo(x+s*1.8,y-s*0.9);c.lineTo(x+s*2.3,y-s*0.6);c.lineTo(x+s*1.8,y+s*0.1);c.lineTo(x+s*1.3,y+s*0.6);c.closePath();c.fill();c.stroke();
+  c.strokeStyle='#3a2616';c.lineWidth=Math.max(1,s*0.3);
+  for(const dx of [-1.0,-0.5,0.6,1.1]){c.beginPath();c.moveTo(x+s*dx,y+s*1.0);c.lineTo(x+s*dx+Math.sin(bob*3+dx)*s*0.2,y+s*1.7);c.stroke()}
+  /* Schabracke */
+  c.fillStyle=col;c.strokeStyle=dk;c.lineWidth=.8;c.fillRect(x-s*0.6,y-s*0.1,s*1.2,s*0.9);c.strokeRect(x-s*0.6,y-s*0.1,s*1.2,s*0.9);
+  /* Reiter mit Lanze */
+  c.strokeStyle='#5a4326';c.lineWidth=Math.max(1,s*0.2);c.beginPath();c.moveTo(x-s*0.9,y+s*0.9);c.lineTo(x+s*1.7,y-s*3.1);c.stroke();
+  c.fillStyle='#d9dde2';c.beginPath();c.moveTo(x+s*1.7,y-s*3.1);c.lineTo(x+s*1.35,y-s*2.65);c.lineTo(x+s*1.95,y-s*2.55);c.closePath();c.fill();
+  c.fillStyle=col;c.strokeStyle=dk;c.lineWidth=.8;c.beginPath();c.moveTo(x-s*0.45,y-s*0.1);c.lineTo(x-s*0.4,y-s*1.5);c.lineTo(x+s*0.4,y-s*1.5);c.lineTo(x+s*0.45,y-s*0.1);c.closePath();c.fill();c.stroke();
+  c.fillStyle='#e8c9a0';c.beginPath();c.arc(x,y-s*2.0,s*.5,0,6.283);c.fill();c.stroke();
+  c.fillStyle='#8a8f96';c.beginPath();c.arc(x,y-s*2.1,s*.53,Math.PI,0);c.fill();
+}
 function drawBanner(x,y,side,label,sel,ghost){
   const col=KINGS[side].color,dk=KINGS[side].dark;
   ctx.save();
@@ -2604,8 +2622,10 @@ function drawArmy(a,sx,sy,sel){
     const r=Math.floor(i/3),c=i%3;
     figs.push({x:sx+(c-1)*sz*2.5+((r%2)?sz*1.1:0)+Math.sin(i*5.1+a.id)*sz*0.35,y:sy+r*sz*1.8-sz*0.2,i});
   }
+  const cavN=a.units.cav>0?clamp(Math.round(nf*a.units.cav/Math.max(1,n)),1,Math.max(1,nf-2)):0;
+  figs.forEach((f,j)=>f.rider=j>=nf-cavN);
   figs.sort((p,q)=>p.y-q.y);
-  for(const f of figs)drawFigure(f.x,f.y,col,dk,sz,moving?Math.sin(ANIM_T*9+f.i*1.7)*sz*0.3:0);
+  for(const f of figs)(f.rider?drawRider:drawFigure)(f.x,f.y,col,dk,sz,moving?Math.sin(ANIM_T*9+f.i*1.7)*sz*0.3:0);
   drawBanner(sx-sz*2.4,sy-sz*1.2,side,side===PL?String(strength(a)):String(Math.round(strength(a)/10)*10),sel,false);
 }
 function drawCart(x,y,dx){
@@ -3186,7 +3206,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.116 · 04.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.117 · 04.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
