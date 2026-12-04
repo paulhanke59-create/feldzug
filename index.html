@@ -682,7 +682,7 @@ const typeLab=id=>{const n=NODES[id];return n.type==='village'&&rankOf(id)?RANKL
 const CAPN={castle:{craft:160},village:{farm:40,craft:40,wood:10},farm:{farm:200},lumber:{wood:120},mine:{ore:100},coal:{coal:120}};
 const PROFS=['farm','wood','ore','coal','smelt','smith','fletch'];
 const PLAB={farm:'Bauern',wood:'Holzfäller',ore:'Bergleute (Erz)',coal:'Köhler (Kohle)',smelt:'Hüttenleute (Eisen)',smith:'Schmiede',fletch:'Bogner (Bögen, Munition)'};
-const PRATE={farm:3.2,wood:1.6,ore:1.8,coal:1.2};
+const PRATE={farm:3.2,wood:1.6,ore:1.1,coal:1.2};
 const TAXM=[0.55,1,1.6], TAX_LAB=['Niedrig','Ausgewogen','Hoch'], TAX_TARGET=[95,78,45];
 const RES_KEYS=['food','wood','ore','coal','iron','gold','arms','bows','ammo','cannons'];
 const RECR={
@@ -3233,7 +3233,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.126 · 04.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.127 · 04.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
