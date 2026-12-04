@@ -3109,8 +3109,8 @@ function nodeInfoHtml(id){
   {const foes=G.armies.filter(x=>x.alive&&x.side!==PL&&x.at===id&&visibleAt(PL,NODES[id].x,NODES[id].y));
    if(foes.length){
      const fs=foes.reduce((t,x)=>t+armyPower(x),0),fp=foes.reduce((t,x)=>t+armyPower(x)*terrBonus(x),0);
-     let t='<div class="tag">⚔️ Gegner hier: 💪 ca. '+(Math.round(fs/10)*10);
-     if(a){const pm=armyPower(a)*(a.at===id?terrBonus(a):1),pc=Math.round(100*winChance(pm,fp));t+=' · 🎲 Siegchance '+pc+' % '+(pc>=65?'🟢':pc>=40?'🟡':'🔴')}
+     let t='<div class="tag">⚔️ Gegner: 💪 ca. '+(Math.round(fp/10)*10);
+     if(a){const pm=armyPower(a)*(a.at===id?terrBonus(a):1),r=pm/Math.max(1,fp);t+=' · du: 💪 '+Math.round(pm)+' '+(r>=1.3?'🟢':r>=0.85?'🟡':'🔴')}
      h+=t+'</div>'}}
   h+='<div class="btns">';
   if(a&&a.at!==id){
@@ -3218,7 +3218,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.119 · 04.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.120 · 04.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3399,7 +3399,7 @@ function dirHints(){
 }
 function milHtml(){
   const K=G.K[PL],a=selArmy();
-  let h='<h2>Heer</h2><p><small>💪 Stärke: Fußvolk 1 · Bogen 1,5 · Reiter 2,5 · Katapult 8. Der Stärkere gewinnt, bei großem Unterschied wird der Schwächere fast aufgerieben.</small></p>';
+  let h='<h2>Heer · 💪 '+sideArmies(PL).reduce((t,x)=>t+strength(x),0)+'</h2><p><small>💪 Kampfstärke: Fußvolk 1 · Bogen 1,5 · Reiter 2,5 · Katapult 8. Der Stärkere gewinnt, bei großem Unterschied wird der Schwächere fast aufgerieben.</small></p>';
   let actsHtml='';
   if(a){
     const canSplit=a.at!==null&&fieldCount(PL)<MAX_ARMIES&&troops(a)>=2*MIN_SPLIT;
