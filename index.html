@@ -795,6 +795,7 @@ function newGame(){
      expl:new Uint8Array(GW*GW),lastReveal:{},mode:MODE,persona:{},grudge:{},start0:{}};
   ectx.clearRect(0,0,GW,GW);
   for(const id in NODES)G.own[id]=NODES[id].owner;
+  /* herrenlose Orte vergeben, nachdem G.K steht */
   for(const k of KIDS){
     G.K[k]={id:k,focus:'balanced',alive:true,stock:startStock(),w:defaultWeights(),prod:'arms',tax:1,loy:80,
       orders:{rec:{inf:0,bow:0,cav:0,can:0,scout:0},rq:[],build:[]},gar:blankUnits(),hunger:0,alloc:50};
@@ -817,12 +818,26 @@ function newGame(){
     const n=6+Math.floor(G.rnd()*6),ow=G.own[id];
     if(ow){G.K[ow].gar.inf+=n;G.vgot[id]=n}else G.vgar[id]=n;
   }
+  fixOwners();
+  for(const id in NODES){if(NODES[id].type==='village'&&G.own[id]&&!G.vgot[id]){const n=6+Math.floor(G.rnd()*6);G.K[G.own[id]].gar.inf+=n;G.vgot[id]=n}}
   for(const k of KIDS)G.K[k].w=adviseWeights(k);
   const cp=NODES[KINGS[PL].capital];
   reveal(cp.x,cp.y,300);
   for(const id of owned(PL)){reveal(NODES[id].x,NODES[id].y,190)}
   refreshKnown();
   logMsg('Dein Königreich ist bekannt. Der Rest der Welt ist unerforscht.','dim');
+}
+/* Jeder Ort gehört einem Herrscher: herrenlose Dörfer fallen an den nächsten König */
+function fixOwners(){
+  for(const id in NODES){
+    const n=NODES[id];if(!isEco(n)||G.own[id]||n.type==='castle')continue;
+    let best=null,bd=1e9;
+    for(const k of KIDS){if(G.K[k]&&G.K[k].alive===false)continue;const c=NODES[KINGS[k].capital],d=Math.hypot(c.x-n.x,c.y-n.y);if(d<bd){bd=d;best=k}}
+    if(!best)continue;
+    G.own[id]=best;
+    if(G.vgar&&G.vgar[id]){delete G.vgar[id]}
+    if(G.lvl&&G.lvl[id]!==undefined&&G.lvl[id]<2){G.lvl[id]=2;G.mood[id]=70}
+  }
 }
 function logMsg(text,cls){G.log.push({t:G.time,text,cls:cls||''});if(G.log.length>80)G.log.shift()}
 function selArmy(){
@@ -3233,7 +3248,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.127 · 04.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.128 · 07.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3830,7 +3845,7 @@ function loadGame(){
     MODE=g.mode;
     if(!d.wv)for(const k in g.wall)g.wall[k]=Math.max(0,Math.min(2,g.wall[k]-1));
     g.rank=g.rank||{};g.plund=g.plund||{};
-    G=g;
+    G=g;fixOwners();
     buildBackground(d.seed);
     for(const [i,t,f] of d.edges)applyEdge(EDGES[i],t,f);
     ectx.clearRect(0,0,GW,GW);
