@@ -1043,6 +1043,16 @@ function plunderNode(a,n){
   if(ow===PL){G.lostMonth=false;logMsg(n.name+' wurde von '+KINGS[side].name+' geplündert: '+gold+' Gold, '+food+' Brot geraubt.','bad')}
   else if(side===PL)logMsg('Du plünderst '+n.name+': '+gold+' Gold, '+food+' Brot erbeutet.','good');
 }
+/* KI: Ein Ort am Weg wird nur besetzt, wenn es strategisch passt (grenzt ans eigene Reich oder liegt näher an der eigenen Burg), sonst geplündert */
+function occupySensible(a,n){
+  if(a.side===PL)return false;
+  const p=G.persona&&G.persona[a.side];if(p==='bewahrer')return false;
+  if(menOf(a)<50)return false;
+  const ow=G.own[n.id];if(!ow)return true;
+  if(ADJ[n.id]&&ADJ[n.id].some(e=>G.own[e.to]===a.side))return true;
+  const mine=NODES[KINGS[a.side].capital],his=NODES[KINGS[ow].capital];
+  return Math.hypot(mine.x-n.x,mine.y-n.y)<0.85*Math.hypot(his.x-n.x,his.y-n.y);
+}
 function onArrive(a){
   const n=NODES[a.at],side=a.side;
   if(enemyAt(side,n.id)){if(a.dest===n.id)a.dest=null;return}
@@ -1054,7 +1064,7 @@ function onArrive(a){
     }
   }else if(G.own[n.id]!==side&&(isEco(n)||n.type==='tower')){
     const ow0=G.own[n.id];
-    if(ow0&&G.K[ow0]&&G.K[ow0].alive&&isEco(n)&&a.dest!==n.id){if(plunderOn(a))plunderNode(a,n)}
+    if(ow0&&G.K[ow0]&&G.K[ow0].alive&&isEco(n)&&a.dest!==n.id){if(occupySensible(a,n))occupy(a,n);else if(plunderOn(a))plunderNode(a,n)}
     else occupy(a,n);
   }
   if(a.dest===n.id)a.dest=null;
@@ -3246,7 +3256,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.129 · 07.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.130 · 07.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3899,7 +3909,7 @@ updateHud();
 showIntro();
 requestAnimationFrame(loop);
 
-window.__game={nodeInfoHtml,openPlaceInfo,plunderNode,cashOf,occupy,openNodeInfo,taxOf,coinsOf,orderRoad,view,get G(){return G},roadGap,roadReach,get bg(){return bg},render,updateHud,handleTap,planArmy,resolveBattle,supplyInfo,aiDecide,newGame,troops,
+window.__game={onArrive,occupySensible,nodeInfoHtml,openPlaceInfo,plunderNode,cashOf,occupy,openNodeInfo,taxOf,coinsOf,orderRoad,view,get G(){return G},roadGap,roadReach,get bg(){return bg},render,updateHud,handleTap,planArmy,resolveBattle,supplyInfo,aiDecide,newGame,troops,
   NODES,EDGES,EMAP,KINGS,KIDS,PL,routeCost,splitArmy,splitFrac,mergeArmies,sideArmies,selArmy,speedOf,advice,step,simulate,
   econPlan,orderRecruit,orderBuild,monthEnd,owned,aliveKings,addRoute,removeRoute,canPay,openEco,openMil,showMonthReport,exploredPct,
   set seed(s){G.rnd=mulberry32(s)}};
