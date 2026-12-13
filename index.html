@@ -3416,7 +3416,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.150 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.151 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3563,11 +3563,12 @@ const pctTxt=v=>'<b>'+v*10+' %</b> · ×'+(0.25+1.5*v/10).toFixed(2).replace('.'
 function sliderHtml(){
   const K=G.K[PL],al=(K.alloc===undefined?50:K.alloc)/10,fi=Math.max(0,FOCI.findIndex(f=>f[0]===K.focus));
   let h='';
-  h+=sliderRow('slTax','🪙 Steuereinnahmen','Niedrig','Hoch',K.tax,0,2,'<b>'+taxTxt(K.tax)+'</b> · 😊 '+Math.round(K.loy)+' %');
-  h+='<h3>Verteilung der Steuergelder</h3><p><small>Wie viel der Einnahmen geht an Verwaltung und Bau, wie viel ans Militär. Mehr Anteil bedeutet schnelleres Tempo dort.</small></p>';
+  h+='<h3>Steuereinnahmen</h3>';
+  h+=sliderRow('slTax','🪙 Steuersatz','Niedrig','Hoch',K.tax,0,2,'<b>'+taxTxt(K.tax)+'</b> · 😊 '+Math.round(K.loy)+' %');
+  h+='<h3>Ausgabenverteilung</h3><p><small>Wie viel der Steuereinnahmen geht an Verwaltung und Bau, wie viel ans Militär. Mehr Anteil bedeutet schnelleres Tempo dort.</small></p>';
   h+=sliderRow('slBau','🏛️ Verwaltung & Bau','weniger','mehr',10-al,0,10,pctTxt(10-al));
   h+=sliderRow('slAl','⚔️ Militär','weniger','mehr',al,0,10,pctTxt(al));
-  h+='<h3>Erwartet bis Monatsende</h3><div id="fc">'+ecoForecast()+'</div>';
+  h+='<!--MAT--><h3>Statistik: Einnahmen und Ausgaben</h3><p><small>Erwartet bis Monatsende. Ändert sich, sobald du oben etwas verstellst.</small></p><div id="fc">'+ecoForecast()+'</div>';
   return h;
 }
 function sliderBind(){
@@ -3659,9 +3660,9 @@ function milBind(){
 }
 function openCouncil(){
   G.menu='gov';
-  let h='<h1>Reichsregierung</h1><div class="icrow">'+stockText(['gold','food','wood','iron','arms','bows','ammo','cannons'])+'</div>';
+  let h='<h1>Reichsregierung</h1>';
   const K0=G.K[PL];K0.focus='balanced';K0.w=focusWeights(PL,K0.focus);
-  h+=sliderHtml();
+  h+=sliderHtml().replace('<!--MAT-->','<h3>Material</h3><div class="icrow">'+stockText(['gold','food','wood','iron','arms','bows','ammo','cannons'])+'</div>');
   h+='<h3>Weiteres</h3><div class="btns2"><button id="gHelp">🧙 Rat des Weisen</button><button id="gSave">💾 Speichern</button></div>';
   h+='<button class="big main" id="bClose">Fertig</button>';
   showOverlay(h);
