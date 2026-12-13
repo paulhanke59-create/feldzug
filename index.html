@@ -134,6 +134,11 @@ button:disabled{opacity:.45}
 @keyframes pl{50%{box-shadow:0 0 0 6px rgba(240,200,80,.55)}}
 #zoom{right:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;background:none;border:none;box-shadow:none}
 #zoom button{width:44px;height:44px;padding:0;font-size:22px}
+#pauseShield{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:rgba(20,14,8,.55);touch-action:none}
+#pauseShield.on{display:flex}
+#pauseShield .pz{font-size:64px;line-height:1.05;text-align:center;color:#ffe3a0;text-shadow:0 3px 14px #000;animation:pzpulse 1.3s ease-in-out infinite}
+#pauseShield .pz span{font-size:26px;letter-spacing:8px;font-family:Georgia,serif}
+@keyframes pzpulse{0%,100%{opacity:.35;transform:scale(.94)}50%{opacity:1;transform:scale(1.04)}}
 #overlay{position:fixed;inset:0;background:rgba(30,22,12,.82);display:flex;align-items:center;justify-content:center;padding:14px;z-index:10}
 #overlay.hide{display:none}
 #card{width:100%;max-width:470px;max-height:92vh;overflow:auto;background:var(--parch);border:2px solid var(--edge);border-radius:14px;padding:16px 18px;box-shadow:0 6px 24px rgba(0,0,0,.6)}
@@ -215,6 +220,7 @@ button:disabled{opacity:.45}
 </div>
 
 <div id="scroll"><div class="rod"></div><div class="par"><small>Es ist nun</small><b id="scrT"></b></div><div class="rod"></div></div>
+<div id="pauseShield"><div class="pz">⏸<br><span>PAUSE</span></div><button id="bResume" class="big main">▶ Weiter</button></div>
 <div id="overlay"><div id="card"></div></div>
 
 <script>
@@ -3235,6 +3241,7 @@ function updateHud(){
   $('dDate').parentNode.classList.toggle('flash',now-G.monthFlash<600);
   for(const [k,id] of [['gold','rGold'],['food','rFood'],['iron','rIron'],['wood','rWood']])$(id).classList.toggle('bump',now-(bump[k]||-9999)<450);
   $('bPlay').textContent=G.paused?'▶':'⏸';
+  $('pauseShield').classList.toggle('on',!!(G.paused&&!G.over));
   $('bSpd').textContent=G.speed+'×';
   measureChests();
   drawMini();
@@ -3287,7 +3294,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.133 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.134 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3815,6 +3822,7 @@ $('zCenter').onclick=()=>centerOn(selArmy());
 $('bEco').onclick=openEco;
 $('bHelp').onclick=openHelp;
 $('bPlay').onclick=()=>{G.paused=!G.paused;updateHud()};
+$('bResume').onclick=()=>{G.paused=false;updateHud()};
 $('bSpd').onclick=()=>{G.speed=G.speed===1?2:G.speed===2?4:1;updateHud()};
 $('armybar').addEventListener('click',e=>{
   const b=e.target.closest&&e.target.closest('button[data-id]');if(!b)return;
