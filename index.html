@@ -791,7 +791,11 @@ function refund(k,c,cat){const K=G.K[k],s=K.stock;K.pb=potBau(k);for(const r in 
 const RICON={food:'🍞',wood:'🪵',ore:'⛰️',coal:'⚫',iron:'🔩',gold:'🪙',arms:'🗡️',bows:'🏹',ammo:'🪶',cannons:'🪨'};
 const UICON={inf:'🛡️',bow:'🏹',cav:'🐎',can:'<svg viewBox="0 0 24 20" width="1.15em" height="1em" style="vertical-align:-.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 14h17M5 14l5-7M14 14l-4-7M10 7L4 2M3 2.5l3.5 1"/><circle cx="6" cy="17" r="2.2"/><circle cx="16" cy="17" r="2.2"/><circle cx="3.2" cy="3" r="1.3" fill="currentColor"/></svg>',scout:'👁️'};
 const costText=c=>Object.keys(c).filter(r=>c[r]>0).map(r=>{const lack=G&&G.K&&G.K[PL]&&G.K[PL].stock[r]<c[r];return '<span class="ic'+(lack?' lack':'')+'">'+RICON[r]+'<b>'+c[r]+'</b></span>'}).join('');
-const stockText=ks=>ks.map(r=>'<span class="ic">'+RICON[r]+'<b>'+Math.floor(G.K[PL].stock[r])+'</b></span>').join('');
+const WEAP=['arms','bows','ammo'];
+const weapSum=(o)=>WEAP.reduce((t,r)=>t+(o[r]||0),0);
+const stockText=ks=>{let done=false;return ks.map(r=>{
+  if(WEAP.includes(r)){if(done)return '';done=true;return '<span class="ic">'+RICON.arms+'<b>'+Math.floor(weapSum(G.K[PL].stock))+'</b></span>'}
+  return '<span class="ic">'+RICON[r]+'<b>'+Math.floor(G.K[PL].stock[r])+'</b></span>'}).join('')};
 const fmtTime=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 
 function mkArmy(side,name,units,node){
@@ -3436,7 +3440,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.152 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.153 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3559,10 +3563,16 @@ function wealthHtml(){
 function ecoForecast(){
   const K=G.K[PL],p=econPlan(PL);
   let h=wealthHtml()+'<table class="ft"><tr class="fh"><td></td><td>Lager</td><td>＋ Ertrag</td><td>− Verbrauch</td><td>= Saldo</td></tr>';
+  let wDone=false;
   for(const r of ECO_RES){
-    const d=p.d[r],g=p.gross[r]||0,use=Math.max(0,g-d);
-    if(Math.abs(d)<0.5&&g<0.5&&K.stock[r]<1)continue;
-    h+='<tr><td>'+RICON[r]+'</td><td>'+f0(K.stock[r])+'</td><td class="pos">'+(g>=0.5?'+'+f0(g):'')+'</td><td class="neg">'+(use>=0.5?'−'+f0(use):'')+'</td><td class="'+(d<-0.5?'neg':d>0.5?'pos':'')+'"><b>'+sgn(d)+'</b></td></tr>';
+    let d=p.d[r],g=p.gross[r]||0,lager=K.stock[r];
+    if(WEAP.includes(r)){
+      if(wDone)continue;wDone=true;
+      d=weapSum(p.d);g=WEAP.reduce((t,x)=>t+Math.max(0,p.d[x]),0);lager=weapSum(K.stock);
+    }
+    const use=Math.max(0,g-d);
+    if(Math.abs(d)<0.5&&g<0.5&&lager<1)continue;
+    h+='<tr><td>'+(WEAP.includes(r)?RICON.arms:RICON[r])+'</td><td>'+f0(lager)+'</td><td class="pos">'+(g>=0.5?'+'+f0(g):'')+'</td><td class="neg">'+(use>=0.5?'−'+f0(use):'')+'</td><td class="'+(d<-0.5?'neg':d>0.5?'pos':'')+'"><b>'+sgn(d)+'</b></td></tr>';
   }
   h+='</table>';
   h+='<div class="icrow wofuer"><span class="ic">🪙 Sold <b>−'+f0(p.gross.pay)+'</b></span><span class="ic">🛡️ '+f0(p.gross.men)+' Mann</span><span class="ic">🏰 Unterhalt <b>−'+f0(p.gross.keep)+'</b></span><span class="ic">🍞 Volk isst <b>−'+f0(p.eat)+'</b></span></div>';
@@ -3806,8 +3816,9 @@ function openNodeInfo(id){
   if(G.plund&&G.plund[id]>G.time)w.push(row('Zustand','geplündert – noch '+Math.ceil((G.plund[id]-G.time)/DAY_S)+' Tage halbe Leistung'));
   if(own===PL&&pp&&n.type!=='castle'){
     const pl=econPlan(PL),tc=econCaps(PL),cn=CAPN[n.type]||{},lf=lvlF(id),sh=x=>tc[x]>0?(cn[x]||0)*lf/tc[x]:0,
-      MAP=[['farm','food'],['wood','wood'],['ore','ore'],['coal','coal'],['craft','iron'],['craft','arms'],['craft','bows']],o=[];
+      MAP=[['farm','food'],['wood','wood'],['ore','ore'],['coal','coal'],['craft','iron']],o=[];
     for(const [c,r] of MAP){const v=Math.round(pl.gross[r]*sh(c));if(v>=1)o.push('<span class="ic">'+RICON[r]+'<b>'+v+'</b></span>')}
+    {const v=Math.round((pl.gross.arms+pl.gross.bows)*sh('craft'));if(v>=1)o.push('<span class="ic">'+RICON.arms+'<b>'+v+'</b></span>')}
     if(o.length)w.push(row('Erzeugt pro Monat',o.join(' ')));
   }
   if(own&&pp){const tx=taxOf(id);w.push(row('Steuern pro Monat',own===PL?'🪙 '+tx:'ca. 🪙 '+Math.round(tx/5)*5+' (geschätzt)'))}
@@ -3998,9 +4009,9 @@ const SYMHELP=[
 ['⚫','Kohle','Brennstoff zum Schmelzen und Schmieden.'],
 ['🔩','Eisen','Aus Erz und Kohle geschmolzen. Wird zu Waffen.'],
 ['🪙','Gold','Steuern und Handel. Bezahlt Sold und Bauten.'],
-['🗡️','Waffen','Schwerter und Rüstzeug für Fußvolk und Reiter.'],
-['🏹','Bögen','Bewaffnung für Bogenschützen.'],
-['🪶','Munition','Pfeile für Bogenschützen und Katapulte.'],
+['🗡️','Waffen','Oberbegriff: Schwerter, Bögen und Munition für das Heer.'],
+['🏹','Bögen','Bewaffnung für Bogenschützen. Zählt zu den Waffen.'],
+['🪶','Munition','Pfeile für Bogenschützen. Zählt zu den Waffen.'],
 ['🪨','Kanonen','Schweres Gerät für Belagerungen.'],
 ['👥','Mann','Anzahl der Männer im Heer.'],
 ['⚔️','Kampfindex','Stärke pro Mann. Fußvolk = 1, Bogen 1,5, Reiter 2,5.'],
