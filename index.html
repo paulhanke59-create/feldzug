@@ -2729,7 +2729,7 @@ function drawArmy(a,sx,sy,sel){
   figs.forEach((f,j)=>f.rider=j>=nf-cavN);
   figs.sort((p,q)=>p.y-q.y);
   for(const f of figs)(f.rider?drawRider:drawFigure)(f.x,f.y,col,dk,sz,moving?Math.sin(ANIM_T*9+f.i*1.7)*sz*0.3:0);
-  drawBanner(sx-sz*2.4,sy-sz*1.2,side,(side===PL?'👥'+menOf(a)+'\n⚔️'+idxOf(a):'👥'+Math.round(menOf(a)/10)*10+'\n⚔️'+idxOf(a)),sel,false);
+  drawBanner(sx-sz*2.4,sy-sz*1.2,side,(side===PL?'👥'+menOf(a)+'\n⚔️'+idxOf(a):'👥'+(menOf(a)<25?Math.max(menOf(a),menOf(a)>0?1:0):Math.round(menOf(a)/10)*10)+'\n⚔️'+idxOf(a)),sel,false);
 }
 function drawCart(x,y,dx){
   const s=clamp(view.s*0.95,0.55,0.85);
@@ -3211,7 +3211,7 @@ function nodeInfoHtml(id){
   {const foes=G.armies.filter(x=>x.alive&&x.side!==PL&&x.at===id&&visibleAt(PL,NODES[id].x,NODES[id].y));
    if(foes.length){
      const fs=foes.reduce((t,x)=>t+armyPower(x),0),fp=foes.reduce((t,x)=>t+armyPower(x)*terrBonus(x),0);
-     let t='<div class="tag">🚩 Gegner: 👥 ca. '+(Math.round(foes.reduce((q,x)=>q+menOf(x),0)/10)*10)+' ⚔️ '+idxN(fp,foes.reduce((q,x)=>q+menOf(x),0));
+     let t='<div class="tag">🚩 Gegner: 👥 ca. '+(m=>m<25?m:Math.round(m/10)*10)(foes.reduce((q,x)=>q+menOf(x),0))+' ⚔️ '+idxN(fp,foes.reduce((q,x)=>q+menOf(x),0));
      if(a){const pm=armyPower(a)*(a.at===id?terrBonus(a):1),r=pm/Math.max(1,fp);t+=' · du: 👥 '+menOf(a)+' ⚔️ '+idxN(pm,menOf(a))}
      h+=t+'</div>'}}
   h+='<div class="btns">';
@@ -3324,7 +3324,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.137 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.138 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
