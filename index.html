@@ -2109,16 +2109,59 @@ function capitalThreat(){
 }
 /* Waren und Güter wandern den ganzen Monat über zur Hauptburg; nur Gold (Steuern, Sold) wird zum Monatsende fällig */
 const flowCache={};
+/* ---------- Transport: Karren bringen die Waren aus den Orten zur Hauptburg ---------- */
+const CART={CAP:900,VR:36,VW:10};      /* Ladung pro Fahrt; Tempo (Karte/s) auf Straße bzw. ohne Straße */
+const CART_RES={food:'farm',wood:'wood',ore:'ore',coal:'coal',iron:'craft',arms:'craft',bows:'craft',ammo:'craft',cannons:'craft'};
+const cartRouteCache={};
+function cartRoute(k,id){
+  const key=k+'|'+id,c=cartRouteCache[key];
+  if(c&&G.time-c.t<20)return c;
+  const cap=KINGS[k].capital,pf=pathFromTo(id,cap,'move');
+  let T=0,road=0,tot=0,nodes=[id];
+  if(pf)for(const n of pf.path){const e=EMAP[nodes[nodes.length-1]+'|'+n];const L=e.len;tot+=L;if(e.type==='road'){road+=L;T+=L/CART.VR}else T+=L/CART.VW;nodes.push(n)}
+  return cartRouteCache[key]={t:G.time,T:Math.max(2,T),nodes,road:tot?road/tot:1,ok:!!pf};
+}
 function flowGoods(){
+  G.cart=G.cart||{};
   for(const k of aliveKings()){
     const K=G.K[k];let c=flowCache[k];
     if(!c||G.time-c.t>=4||c.t>G.time){c=flowCache[k]={t:G.time,p:econPlan(k)}}
-    const bs=besieged(k);
+    const bs=besieged(k),pl=c.p,cap=KINGS[k].capital;
+    const mine=owned(k).filter(id=>id!==cap&&CAPN[NODES[id].type]);
+    const tc=econCaps(k);
     for(const r of RES_KEYS){
       if(r==='gold')continue;
-      let dv=c.p.d[r]/MONTH_S;
-      if(bs&&dv>0)continue;
-      K.stock[r]=Math.max(0,K.stock[r]+dv);
+      const net=pl.d[r],prod=pl.gross[r]!==undefined?Math.min(pl.gross[r],Math.max(net,pl.gross[r])):Math.max(0,net);
+      const gp=Math.max(0,pl.gross[r]!==undefined?pl.gross[r]:net);
+      const rest=net-gp;                         /* Verbrauch / Einsatz: sofort in der Burg */
+      K.stock[r]=Math.max(0,K.stock[r]+rest/MONTH_S);
+      const ck=CART_RES[r];let sent=0;
+      if(gp>0&&ck&&tc[ck]>0){
+        for(const id of mine){
+          const cn=CAPN[NODES[id].type];if(!cn[ck])continue;
+          const sh=cn[ck]*lvlF(id)/tc[ck];let cs=G.cart[id];
+          if(!cs){cs=G.cart[id]={st:'idle',t:0,store:{},load:{}};
+            if(G.time<5){cs.st='go';cs.t=Math.floor(G.rnd()*cartRoute(k,id).T);cs.fresh=G.time}}
+          if(cs.fresh===G.time)cs.load[r]=(cs.load[r]||0)+Math.min(CART.CAP*0.8,gp*sh/MONTH_S*cartRoute(k,id).T*0.5);
+          cs.store[r]=Math.min(1500,(cs.store[r]||0)+gp*sh/MONTH_S);sent+=sh;
+        }
+      }
+      const direct=gp*Math.max(0,1-sent)/MONTH_S;  /* Anteil, der in der Burg selbst entsteht */
+      if(!(bs&&direct>0))K.stock[r]=Math.max(0,K.stock[r]+direct);
+    }
+    for(const id of mine){
+      const cs=G.cart[id];if(!cs)continue;
+      const rt=cartRoute(k,id);
+      if(cs.st==='idle'){
+        let tot=0;for(const r in cs.store)tot+=cs.store[r];
+        if(tot>=15){let cp=CART.CAP;cs.load={};
+          const f=Math.min(1,cp/tot);for(const r in cs.store){const v=cs.store[r]*f;cs.load[r]=v;cs.store[r]-=v}
+          cs.st='go';cs.t=0}
+      }else if(cs.st==='go'){
+        cs.t+=1;
+        if(cs.t>=rt.T&&!bs){for(const r in cs.load)K.stock[r]=Math.max(0,K.stock[r]+cs.load[r]);cs.load={};cs.st='back';cs.t=0}
+        else if(cs.t>=rt.T)cs.t=rt.T;
+      }else{cs.t+=1;if(cs.t>=rt.T)cs.st='idle'}
     }
     if(K.stock.food>2500)K.stock.food=2500;
   }
@@ -2947,6 +2990,41 @@ function drawCoal(x,y,r){
 }
 const PCOL={gold:'#ffe28a',food:'#f0c878',iron:'#bcd0e0',ore:'#bcd0e0',coal:'#777',wood:'#d2a872'};
 const PTARGET={gold:'gold',food:'food',iron:'iron',ore:'iron',coal:'iron',wood:'wood'};
+function drawCart(x,y,dir,loaded,z){
+  const c=ctx,s=z;c.save();c.translate(x,y);c.scale(dir<0?-1:1,1);
+  c.fillStyle='rgba(30,20,10,.3)';c.beginPath();c.ellipse(0,s*1.9,s*3.2,s*.6,0,0,6.283);c.fill();
+  /* Esel */
+  c.fillStyle='#8d8579';c.strokeStyle='#4a443b';c.lineWidth=.7;
+  c.beginPath();c.ellipse(s*2.6,s*.5,s*1.3,s*.8,0,0,6.283);c.fill();c.stroke();
+  c.beginPath();c.moveTo(s*3.5,s*.1);c.lineTo(s*4.2,-s*.6);c.lineTo(s*4.7,-s*.3);c.lineTo(s*4.2,s*.5);c.closePath();c.fill();c.stroke();
+  c.beginPath();c.moveTo(s*4.1,-s*.5);c.lineTo(s*4.0,-s*1.3);c.lineTo(s*4.4,-s*.6);c.fill();
+  c.fillRect(s*1.8,s*1.1,s*.35,s*.9);c.fillRect(s*3.1,s*1.1,s*.35,s*.9);
+  /* Wagen */
+  c.fillStyle='#8a5a2b';c.beginPath();c.rect(-s*2.2,-s*.5,s*3.6,s*1.5);c.fill();c.stroke();
+  if(loaded){c.fillStyle='#d9b45a';c.beginPath();c.ellipse(-s*.4,-s*.6,s*1.7,s*.7,0,Math.PI,0);c.fill()}
+  c.fillStyle='#3a2616';c.beginPath();c.arc(-s*1.2,s*1.2,s*.8,0,6.283);c.fill();c.beginPath();c.arc(s*.5,s*1.2,s*.8,0,6.283);c.fill();
+  c.restore();
+}
+function drawCarts(){
+  if(!G.cart)return;
+  const z=clamp(view.s*4.5,3.4,6.5);
+  for(const id in G.cart){
+    if(G.own[id]!==PL)continue;
+    const cs=G.cart[id];if(cs.st==='idle')continue;
+    const rt=cartRoute(PL,id);if(!rt.ok||rt.nodes.length<2)continue;
+    let u=clamp(cs.t/rt.T,0,1);if(cs.st==='go')u=u;else u=1-u;  /* hin zur Burg / zurück zum Ort */
+    /* Position entlang der Kanten, nach Länge */
+    const segs=[];let tot=0;
+    for(let i=0;i<rt.nodes.length-1;i++){const e=EMAP[rt.nodes[i]+'|'+rt.nodes[i+1]];const w=e.type==='road'?e.len/CART.VR:e.len/CART.VW;segs.push([e,rt.nodes[i],w]);tot+=w}
+    let d=u*tot,P=null,Q=null;
+    for(const [e,f,w] of segs){if(d<=w||e===segs[segs.length-1][0]){const t=clamp(d/w,0,1);P=edgePoint(e,f,t);Q=edgePoint(e,f,clamp(t+.03,0,1));break}d-=w}
+    if(!P)continue;
+    const a=w2s(P.x,P.y);
+    if(a.x<-40||a.x>cw+40||a.y<-40||a.y>ch+40)continue;
+    let dir=(Q.x-P.x);if(cs.st==='back')dir=-dir;
+    drawCart(P.x,P.y,dir>=0?1:-1,cs.st==='go',z/view.s);
+  }
+}
 function drawParts(){
   for(const p of G.parts){
     if(p.delay>0)continue;
@@ -3056,6 +3134,7 @@ function render(){
   drawRoadWork();
   ctx.restore();
   drawTradeRoutes();
+  drawCarts();
   drawSupplyLine(sa);
   for(const a of sideArmies(PL))if(a!==sa)drawRoute(a,false);
   drawRoute(sa,true);
@@ -3433,7 +3512,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.155 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.156 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3812,7 +3891,9 @@ function openNodeInfo(id){
       MAP=[['farm','food'],['wood','wood'],['ore','ore'],['coal','coal'],['craft','iron']],o=[];
     for(const [c,r] of MAP){const v=Math.round(pl.gross[r]*sh(c));if(v>=1)o.push('<span class="ic">'+RICON[r]+'<b>'+v+'</b></span>')}
     {const v=Math.round((pl.gross.arms+pl.gross.bows)*sh('craft'));if(v>=1)o.push('<span class="ic">'+RICON.arms+'<b>'+v+'</b></span>')}
-    if(o.length)w.push(row('Erzeugt pro Monat',o.join(' ')));
+    if(o.length){w.push(row('Erzeugt pro Monat',o.join(' ')));
+      const rt=cartRoute(PL,id),dd=Math.max(1,Math.round(rt.T/DAY_S)),rp=Math.round(rt.road*100);
+      w.push(row('Transport zur Burg','🫏 '+dd+' Tage'+(rp>=100?' · Straße ✔':rp>0?' · '+rp+' % Straße':' · keine Straße, nur langsamer Eselskarren')))}
   }
   if(own&&pp){const tx=taxOf(id);w.push(row('Steuern pro Monat',own===PL?'🪙 '+tx:'ca. 🪙 '+Math.round(tx/5)*5+' (geschätzt)'))}
   if(own===PL&&n.type!=='castle'){
@@ -4022,6 +4103,7 @@ const SYMHELP=[
 ['⛏️','Bergwerk','Fördert Erz.'],
 ['🤝','Handel','Händler bringen Waren und Gold.'],
 ['🔨','Handwerk','Schmiede und Handwerker erzeugen Eisen, Waffen und Bögen.'],
+['🫏','Eselskarren','Bringt die Waren des Ortes zur Burg. Auf Straßen deutlich schneller, ohne Straße sehr langsam.'],
 ['💡','Tipp','Ein Hinweis, was du als Nächstes tun kannst.'],
 ['🧙','Rat des Weisen','Hilfe und Tipps zum Spiel.'],
 ['💾','Speichern','Spielstand sichern.'],
@@ -4193,7 +4275,7 @@ updateHud();
 showIntro();
 requestAnimationFrame(loop);
 
-window.__game={openMilitary,openCouncil,onArrive,occupySensible,nodeInfoHtml,openPlaceInfo,plunderNode,cashOf,occupy,openNodeInfo,taxOf,coinsOf,orderRoad,view,get G(){return G},roadGap,roadReach,get bg(){return bg},render,updateHud,handleTap,planArmy,resolveBattle,supplyInfo,aiDecide,newGame,troops,
+window.__game={cartRoute,CART,openMilitary,openCouncil,onArrive,occupySensible,nodeInfoHtml,openPlaceInfo,plunderNode,cashOf,occupy,openNodeInfo,taxOf,coinsOf,orderRoad,view,get G(){return G},roadGap,roadReach,get bg(){return bg},render,updateHud,handleTap,planArmy,resolveBattle,supplyInfo,aiDecide,newGame,troops,
   NODES,EDGES,EMAP,KINGS,KIDS,PL,routeCost,splitArmy,splitFrac,mergeArmies,sideArmies,selArmy,speedOf,advice,step,simulate,
   econPlan,orderRecruit,orderBuild,monthEnd,owned,aliveKings,addRoute,removeRoute,canPay,openEco,openMil,showMonthReport,exploredPct,
   set seed(s){G.rnd=mulberry32(s)}};
