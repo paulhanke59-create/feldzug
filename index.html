@@ -1564,6 +1564,7 @@ function absorbGarrison(k){
 }
 /* ---------- Monatswechsel ---------- */
 function spawnParts(kind,v,id,extra){
+  if(kind!=='gold')return; /* nur Steuern fliegen zur Burg */
   const n=Math.max(1,Math.min(5,Math.round(v/60)));
   for(let i=0;i<n;i++)G.parts.push({k:kind,amt:v/n,x:NODES[id].x,y:NODES[id].y,delay:(extra||0)+i*0.22,t:0,dur:1.4+i*0.05});
 }
@@ -1655,7 +1656,7 @@ function stepCarts(dt){
         if(rt.k>=rt.nodes.length-1){
           const dest=rt.nodes[rt.nodes.length-1],orig=rt.nodes[0];
           const gd=GOODS[NODES[orig].type]||{},lf=lvlF(orig);
-          for(const r in gd){const am=Math.round(gd[r]*lf);G.K[PL].stock[r]+=am;if(PENDMAP[r])G.pend[r]+=am;spawnParts(r,am,dest,0.3)}
+          for(const r in gd){const am=Math.round(gd[r]*lf);G.K[PL].stock[r]+=am;if(r==='gold'){if(PENDMAP[r])G.pend[r]+=am;spawnParts(r,am,dest,0.3)}}
           rt.nodes.reverse();rt.k=0;rt.p=0;
         }
       }else{rt.p+=mp/e.move;mp=0}
@@ -2120,14 +2121,6 @@ function flowGoods(){
       K.stock[r]=Math.max(0,K.stock[r]+dv);
     }
     if(K.stock.food>2500)K.stock.food=2500;
-  }
-  if(G.time-(flowCache.viz||-99)>=6&&!G.paused){
-    flowCache.viz=G.time;
-    const mine=owned(PL),of=t=>mine.filter(id=>NODES[id].type===t),pl=(flowCache[PL]||{}).p;
-    if(pl)for(const [kind,types,key] of [['food',['farm','village'],'food'],['wood',['lumber'],'wood'],['ore',['mine'],'ore'],['coal',['coal'],'coal']]){
-      if(!(pl.gross[key]>=1))continue;
-      const ids=types.flatMap(of);if(ids.length)spawnParts(kind,1,ids[Math.floor(G.rnd()*ids.length)],0)
-    }
   }
 }
 function secondTick(){
@@ -3440,7 +3433,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.153 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.154 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
