@@ -963,6 +963,7 @@ const knownOwner=id=>{const kn=G.known[id];return kn?kn.owner:null};
 
 /* ---------- Versorgung ---------- */
 const RAST_RATE=40;
+const besieged=k=>{const h=KINGS[k].capital;return G.own[h]===k&&G.armies.some(e=>e.alive&&e.side!==k&&e.at===h)};
 function supplyInfo(a){
   if(!a||!a.alive)return{cost:Infinity,rate:0,route:[]};
   const bn=new Set(),be=new Set();
@@ -971,7 +972,7 @@ function supplyInfo(a){
     else{be.add(e.from+'|'+e.to);be.add(e.to+'|'+e.from)}
   }
   const home=KINGS[a.side].capital;
-  if(G.own[home]!==a.side)return{cost:Infinity,rate:0,route:[]};
+  if(G.own[home]!==a.side||besieged(a.side))return{cost:Infinity,rate:0,route:[]};
   const r=dijkstra(home,'sup',bn,be);
   let cost=Infinity,anchor=null;
   if(a.at!==null){cost=r.dist[a.at];anchor=a.at}
@@ -986,7 +987,7 @@ function supplyInfo(a){
   if(isFinite(cost)&&anchor){let c=anchor;route.push(c);while(c!==home){c=r.prev[c];if(!c)break;route.push(c)}}
   let rate=isFinite(cost)?clamp(40-1.5*cost,0,40):0,rest=false;
   /* Rast: Ein Heer, das in einem eigenen Ort steht, füllt seine Vorräte dort auf – auch weit weg von der Hauptburg */
-  if(a.at!==null&&!(a.path&&a.path.length)&&G.own[a.at]===a.side&&rate<RAST_RATE&&G.K[a.side].alive){rate=RAST_RATE;rest=true}
+  if(a.at!==null&&!(a.path&&a.path.length)&&G.own[a.at]===a.side&&rate<RAST_RATE&&G.K[a.side].alive&&!(a.at===home&&besieged(a.side))){rate=RAST_RATE;rest=true}
   return{cost,rate,route,anchor,rest};
 }
 
@@ -1391,6 +1392,7 @@ function completeOrders(k){
 const UNAME_L={inf:'Fußvolk',bow:'Bogenschützen',cav:'Reiter',can:'Katapulte',scout:'Späher'};
 function orderRecruit(k,t){
   const K=G.K[k];
+  if(besieged(k))return false;
   if(!canPay(k,RECR[t].cost,'mil'))return false;
   pay(k,RECR[t].cost,'mil');K.orders.rec[t]++;
   const q=K.orders.rq.filter(x=>x.t===t),start=q.length?q[q.length-1].end:G.time;
@@ -1416,6 +1418,7 @@ function buildAllowed(k,kind,node){
   return true;
 }
 function orderBuild(k,kind,node){
+  if(besieged(k))return false;
   const cost=kind==='mauer'?wallCost(k):FORT[kind].cost,days=kind==='mauer'?WALL_DAYS[Math.min(1,G.wall[k])]:BUILD_DAYS[kind];
   const cat='bau';
   if(!buildAllowed(k,kind,node)||!canPay(k,cost,cat))return false;
@@ -1521,7 +1524,9 @@ function monthEnd(){
     G.K[k].w=focusWeights(k,G.K[k].focus);
     if(k===PL)G.devLog=[];
     developNodes(k);
+    const bs=besieged(k),st0=bs?Object.assign({},G.K[k].stock):null;
     const plan=applyEconomy(k);
+    if(bs){const st=G.K[k].stock;for(const q in st0)if(typeof st[q]==='number'&&st[q]>st0[q])st[q]=st0[q];if(k===PL)logMsg('Deine Burg ist belagert: Es kommen keine Lieferungen an!','bad')}
     absorbGarrison(k);
     if(k===PL&&!G.over){
       const wc=wealthCheck();G.wealth=wc.ok?(G.wealth||0)+1:0;G.lostMonth=false;
@@ -1570,7 +1575,7 @@ function autoTrade(){
 }
 function removeRoute(id,msg){const i=G.routes.findIndex(r=>r.id===id);if(i<0)return;G.routes.splice(i,1);if(msg)logMsg(msg,'bad')}
 function cartPos(rt){return edgePoint(EMAP[rt.nodes[rt.k]+'|'+rt.nodes[rt.k+1]],rt.nodes[rt.k],rt.p)}
-const routeActive=rt=>G.own[rt.a]===PL&&G.own[rt.b]===PL;
+const routeActive=rt=>G.own[rt.a]===PL&&G.own[rt.b]===PL&&!besieged(PL);
 function stepCarts(dt){
   for(const rt of G.routes.slice()){
     if(!routeActive(rt))continue;
@@ -3326,7 +3331,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.140 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.141 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
