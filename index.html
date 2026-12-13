@@ -135,6 +135,9 @@ button:disabled{opacity:.45}
 #zoom{right:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;background:none;border:none;box-shadow:none}
 #zoom button{width:44px;height:44px;padding:0;font-size:22px}
 #goBtn{position:fixed;left:50%;transform:translateX(-50%);z-index:8;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+
+#hint{position:fixed;z-index:40;max-width:260px;padding:8px 12px;border-radius:10px;background:rgba(40,28,14,.95);color:#fff2d8;border:2px solid #f0c24c;font:13px/1.35 Georgia,serif;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none;display:none}
+#hint b{color:#ffd45a}
 #pauseShield{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:rgba(20,14,8,.55);touch-action:none}
 #pauseShield.on{display:flex}
 #pauseShield .pz{font-size:64px;line-height:1.05;text-align:center;color:#ffe3a0;text-shadow:0 3px 14px #000;animation:pzpulse 1.3s ease-in-out infinite}
@@ -242,6 +245,7 @@ button:disabled{opacity:.45}
 
 <div id="scroll"><div class="rod"></div><div class="par"><small>Es ist nun</small><b id="scrT"></b></div><div class="rod"></div></div>
 <button id="goBtn" class="big main" style="display:none"></button>
+<div id="hint"></div>
 <div id="pauseShield"><div class="pz">⏸<br><span>PAUSE</span></div><button id="bResume" class="big main">▶ Weiter</button></div>
 <div id="overlay"><div id="card"></div></div>
 
@@ -3343,7 +3347,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.146 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.147 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3888,6 +3892,68 @@ $('zOut').onclick=()=>zoomAt(cw/2,ch/2,1/1.35);
 $('zCenter').onclick=()=>centerOn(selArmy());
 $('tReich').onclick=openEco;
 $('tMil').onclick=openMilitary;
+
+/* ---------- Symbol-Erklärung: Tippen auf ein Symbol zeigt eine Kurzinfo ---------- */
+const SYMHELP=[
+['🍞','Brot','Nahrung für Volk und Heer. Fehlt sie, droht Hunger.'],
+['🪵','Holz','Für Bauten, Straßen und Bögen.'],
+['⛰️','Erz','Rohstoff aus dem Bergwerk. Wird zu Eisen geschmolzen.'],
+['⚫','Kohle','Brennstoff zum Schmelzen und Schmieden.'],
+['🔩','Eisen','Aus Erz und Kohle geschmolzen. Wird zu Waffen.'],
+['🪙','Gold','Steuern und Handel. Bezahlt Sold und Bauten.'],
+['🗡️','Waffen','Schwerter und Rüstzeug für Fußvolk und Reiter.'],
+['🏹','Bögen','Bewaffnung für Bogenschützen.'],
+['🪶','Munition','Pfeile für Bogenschützen und Katapulte.'],
+['🪨','Kanonen','Schweres Gerät für Belagerungen.'],
+['👥','Mann','Anzahl der Männer im Heer.'],
+['⚔️','Kampfindex','Stärke pro Mann. Fußvolk = 1, Bogen 1,5, Reiter 2,5.'],
+['😊','Zufriedenheit','Stimmung im Volk. Zufriedene zahlen mehr und arbeiten fleißiger.'],
+['🛡️','Fußvolk','Schwertkämpfer. Solide Kämpfer in der Schlacht.'],
+['🛡','Befestigung','Wachturm oder Kaserne. Schützt den Ort.'],
+['🐎','Reiter','Schnell und stark im Angriff.'],
+['👁️','Späher','Decken das Land auf. Kämpfen kaum.'],
+['🏰','Burg','Hauptburg des Reiches. Fällt sie, ist das Spiel verloren.'],
+['🚩','Gegner','Feindliches Heer an diesem Ort.'],
+['📍','Ort','Der gewählte Ort auf der Karte.'],
+['👑','Reich','Reichsregierung: Steuern, Schwerpunkt, Haushalt.'],
+['🌾','Felder','Bauern erzeugen Brot.'],
+['🪓','Holzfäller','Erzeugen Holz.'],
+['⛏️','Bergwerk','Fördert Erz.'],
+['🤝','Handel','Händler bringen Waren und Gold.'],
+['🔨','Handwerk','Schmiede und Handwerker erzeugen Eisen, Waffen und Bögen.'],
+['💡','Tipp','Ein Hinweis, was du als Nächstes tun kannst.'],
+['🧙','Rat des Weisen','Hilfe und Tipps zum Spiel.'],
+['💾','Speichern','Spielstand sichern.'],
+['⏸','Pause','Das Spiel anhalten.'],
+['▰','Zustand','Gefüllte Felder = guter Zustand, leere = beschädigt.'],
+['🪙','Gold','Steuern und Handel. Bezahlt Sold und Bauten.']
+];
+const SYMRC={rGold:['🪙','Gold'],rFood:['🍞','Brot'],rIron:['🔩','Eisen'],rWood:['🪵','Holz']};
+let hintT=0;
+function showHint(html,x,y){
+  const h=$('hint');h.innerHTML=html;h.style.display='block';
+  const w=h.offsetWidth,hh=h.offsetHeight;
+  h.style.left=Math.round(clamp(x-w/2,8,innerWidth-w-8))+'px';
+  h.style.top=Math.round(y-hh-18<8?y+22:y-hh-18)+'px';
+  clearTimeout(hintT);hintT=setTimeout(()=>{h.style.display='none'},4500);
+}
+document.addEventListener('click',e=>{
+  const t=e.target;if(!t||!t.closest||!G||t.closest('#hint'))return;
+  if(t.closest('canvas,#pauseShield,#goBtn'))return;
+  const rc=t.closest('.rc');
+  if(rc&&SYMRC[rc.id]){const r=SYMRC[rc.id],q=SYMHELP.find(z=>z[0]===r[0]);showHint('<b>'+r[0]+' '+q[1]+'</b><br>'+q[2]+'<br><small>Bestand und Plus/Minus pro Monat.</small>',e.clientX,e.clientY);return}
+  if(t.closest('button'))return;
+  let el=t,found=[];
+  for(let i=0;i<4&&el&&el!==document.body&&!found.length;i++,el=el.parentElement){
+    const tx=el.textContent||'';if(tx.length>90)continue;
+    const h=el.innerHTML||'';
+    for(const z of SYMHELP)if(tx.indexOf(z[0])>=0&&!found.some(f=>f[1]===z[1]))found.push(z);
+    if(h.indexOf('viewBox="0 0 24 20"')>=0)found.push(['','Katapult','Zerstört Mauern. Ohne Katapult hält eine Burgmauer stand.']);
+  }
+  if(!found.length)return;
+  showHint(found.slice(0,3).map(z=>'<b>'+z[0]+' '+z[1]+'</b><br>'+z[2]).join('<hr style="border:0;border-top:1px solid #a88">'),e.clientX,e.clientY);
+},false);
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#hint'))$('hint').style.display='none'},true);
 $('goBtn').onclick=()=>{const a=selArmy();if(a&&G.pick){planArmy(a,G.pick);G.pick=null;updateHud()}};
 $('tOrt').onclick=()=>{$('info').classList.toggle('open');updateHud()};
 $('bHelp').onclick=openHelp;
