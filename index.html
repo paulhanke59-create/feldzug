@@ -1113,6 +1113,16 @@ function guardMonth(k){
   }
 }
 /* kurzer Kampf gegen die Ortswache; true = Wache steht noch, der Ort ist nicht erobert */
+/* kurze Bewertung der Ortswache im Verhältnis zur Bedrohung */
+function guardRate(id){
+  const k=G.own[id],have=guardN(id),f=G.fort[id],def=have*(f?1.3:1),need=Math.max(5,threatOf(k,id)/6);
+  const r=def/need;
+  const lage=need<=8?'ruhige Lage':need<25?'leichte Bedrohung':need<60?'Gegner in der Nähe':'akute Bedrohung';
+  const calm=need<=8;
+  const w=have<=0?(calm?'keine Wache nötig':'keine Wache'):r<0.5?'zu schwach':r<1?'mäßig':r<2?'ausreichend':'stark';
+  const ok=calm||(have>0&&r>=1);
+  return{w,lage,ok,text:'<span class="'+(ok?'ok':'bad')+'">'+w+'</span> · '+lage+(ok?'':' – erhöhe die Wache')};
+}
 function guardFight(a,n){
   const ow=G.own[n.id];
   if(!ow||ow===a.side||!G.K[ow]||!G.K[ow].alive||n.type==='castle')return false;
@@ -3285,6 +3295,7 @@ function nodeInfoHtml(id){
     if(b.node===id||(e&&(e.a===id||e.b===id)))h+='<div class="tag">Im Bau: '+buildLabel(b)+' · noch '+daysLeft(b)+' Tage</div>'+'';
   }
   const kf=G.knownFort[id];
+  if(own===PL&&n.type!=='castle'){const gr=guardRate(id);h+='<div class="tag">🛡️ Wache '+guardN(id)+' Mann · '+gr.text+'</div>'}
   if(own===PL&&n.type!=='castle'){const f=G.fort[id];h+='<div class="tag">🛡 '+(f?(f.type==='turm'?'▰▰ ':'▰▱ ')+FORT[f.type].name+' ✔':'▱▱ kein Wachturm')+'</div>'}
   else if(kf)h+='<div class="tag">'+FORT[kf.type].name+' ('+KINGS[kf.owner].name+')</div>';
   const here=G.armies.filter(x=>x.alive&&x.side===PL&&x.at===id);
@@ -3405,7 +3416,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.148 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.149 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3781,6 +3792,7 @@ function openNodeInfo(id){
   if(own===PL&&n.type!=='castle'){
     const gd=gdOf(id),cr=crewOf(id),goal=Math.max(gd.want,cr);
     w.push('<div class="row"><span>🛡️ Wache</span><b><button class="gdb" data-gd="-10" data-id="'+id+'"'+(gd.want<=0?' disabled':'')+'>−</button> '+gd.have+' / '+goal+' Mann <button class="gdb" data-gd="10" data-id="'+id+'"'+(gd.want>=GUARD_MAX?' disabled':'')+'>+</button></b></div>');
+    w.push(row('Bewertung',guardRate(id).text));
     w.push(row('Wache pro 10 Mann','🗡️10 🪙15 · Sold '+Math.round(10*SOLD*10)/10+' 🪙/Monat'+(cr?' · Turmbesatzung '+cr+' inklusive':'')));
   }
   if(own===PL&&n.type!=='castle')w.push(row('Handelsroute',G.routes.some(r=>r.a===id||r.b===id)?'ja – Händler liefern zur Burg':'nein – baue Straßen zur Hauptburg'));
