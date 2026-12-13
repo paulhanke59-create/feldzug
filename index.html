@@ -136,6 +136,7 @@ button:disabled{opacity:.45}
 #zoom button{width:44px;height:44px;padding:0;font-size:22px}
 #goBtn{position:fixed;left:50%;transform:translateX(-50%);z-index:8;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 
+button.gdb{min-width:30px;height:26px;margin:0 4px;font:bold 16px Georgia,serif;border-radius:7px;border:1px solid #6b4a22;background:#e9d7a8;color:#3a2412}button.gdb:disabled{opacity:.4}
 #hint{position:fixed;z-index:40;max-width:260px;padding:8px 12px;border-radius:10px;background:rgba(40,28,14,.95);color:#fff2d8;border:2px solid #f0c24c;font:13px/1.35 Georgia,serif;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none;display:none}
 #hint b{color:#ffd45a}
 #pauseShield{position:fixed;inset:0;z-index:9;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:rgba(20,14,8,.55);touch-action:none}
@@ -844,7 +845,7 @@ function newGame(){
    for(const k of KIDS)G.start0[k]=owned(k).length}
   buildBackground(seed);
   for(const id in NODES)G.known[id]=null;
-  G.rank={};G.plund={};G.vgar={};G.visited={};G.vgot={};G.pf={};G.lvl={};G.mood={};G.dev={};G.devLog=[];
+  G.rank={};G.plund={};G.guard={};G.alert={};G.vgar={};G.visited={};G.vgot={};G.pf={};G.lvl={};G.mood={};G.dev={};G.devLog=[];
   for(const id in NODES){G.pf[id]=0.82+G.rnd()*0.36;if(NODES[id].type==='castle')continue;G.lvl[id]=G.own[id]?2:1;G.mood[id]=G.own[id]?70:50;G.dev[id]=0}
   for(const id in NODES){
     if(NODES[id].type!=='village')continue;
@@ -1088,9 +1089,53 @@ function occupySensible(a,n){
   return Math.hypot(mine.x-n.x,mine.y-n.y)<0.85*Math.hypot(his.x-n.x,his.y-n.y);
 }
 const canAt=(side,id)=>G.armies.some(x=>x.alive&&x.side===side&&x.at===id&&x.units.can>0);
+/* ---------- Ortswachen: Standardbewachung eines Ortes (in 10er-Schritten) ---------- */
+const GUARD_MAX=100,GUARD_COST={arms:10,gold:15};
+const crewOf=id=>{const f=G.fort[id];return f?(f.type==='turm'?10:5):0};
+function gdOf(id){
+  G.guard=G.guard||{};
+  let g=G.guard[id];if(!g){g=G.guard[id]={want:0,have:crewOf(id)}}
+  return g;
+}
+const guardN=id=>{const g=G.guard&&G.guard[id];const c=crewOf(id);return g?g.have:c};
+function guardMonth(k){
+  const K=G.K[k];
+  for(const id of owned(k)){
+    if(NODES[id].type==='castle')continue;
+    const g=gdOf(id),crew=crewOf(id),goal=Math.max(g.want,crew);
+    if(foesOf(k).some(a=>a.at===id))continue;
+    if(g.have>goal)g.have=goal;
+    if(g.have<crew)g.have=crew;
+    if(g.have<goal){
+      const step=Math.min(10,goal-g.have),f=step/10,c={arms:Math.ceil(GUARD_COST.arms*f),gold:Math.ceil(GUARD_COST.gold*f)};
+      if(g.have<crew||canPay(k,c,'mil')){if(g.have>=crew)pay(k,c,'mil');g.have=Math.min(goal,g.have+step)}
+    }
+  }
+}
+/* kurzer Kampf gegen die Ortswache; true = Wache steht noch, der Ort ist nicht erobert */
+function guardFight(a,n){
+  const ow=G.own[n.id];
+  if(!ow||ow===a.side||!G.K[ow]||!G.K[ow].alive||n.type==='castle')return false;
+  const g=gdOf(n.id);if(g.have<=0)return false;
+  if(a.path.length&&a.dest!==n.id)return true;
+  if((a.gcd||0)>G.time)return true;
+  a.gcd=G.time+3;
+  const f=G.fort[n.id],tb=f&&f.owner===ow?(f.type==='turm'?1.35:1.3):1.1;
+  const rr=()=>0.85+G.rnd()*0.3;
+  const ap=Math.max(1,armyPower(a)*rr()),dp=Math.max(1,g.have*tb*rr());
+  const lA=Math.min(0.4,0.3*dp/ap),lD=Math.min(1,0.6*ap/dp);
+  const bA=troops(a),bD=g.have;
+  applyLoss(a,lA);g.have=Math.max(0,bD-Math.max(1,Math.ceil(bD*lD)));
+  if(ap>dp*1.6)g.have=0;
+  G.fx.push({type:'clash',x:n.x,y:n.y,t:0,dur:1.5});
+  if(a.side===PL||ow===PL)logMsg('Kampf um '+n.name+(g.have<=0?': die Wache ist besiegt.':': Wache hält stand.')+' Verluste du '+(a.side===PL?bA-troops(a):bD-g.have)+', Gegner '+(a.side===PL?bD-g.have:bA-troops(a))+'.','battle');
+  checkDestroyed(a);
+  return g.have>0;
+}
 function onArrive(a){
   const n=NODES[a.at],side=a.side;
   if(enemyAt(side,n.id)){if(a.dest===n.id)a.dest=null;return}
+  if(guardFight(a,n))return;
   if(n.type==='castle'){
     const ow=G.own[n.id];
     if(ow!==side&&G.K[ow]&&G.K[ow].alive){
@@ -1104,6 +1149,7 @@ function onArrive(a){
   if(a.dest===n.id)a.dest=null;
 }
 function occupy(a,n){
+  if(G.guard)delete G.guard[n.id];
   {const pv=G.own[n.id];if(pv&&pv!==a.side&&G.K[pv]&&G.K[pv].alive&&POPN[n.type]){const g0=moveGold(pv,a.side,cashOf(n.id));if(g0>0&&(a.side===PL))logMsg('In der Stadtkasse von '+n.name+' warten '+g0+' Gold auf dich.','good')}}
   if(G.own[n.id]===PL&&a.side!==PL)G.lostMonth=true;
   const prev=G.own[n.id],side=a.side;
@@ -1122,8 +1168,12 @@ function occupy(a,n){
 function conquer(att,vic){
   const V=G.K[vic],A=G.K[att];
   V.alive=false;
+  /* Die übrigen Reiche rüsten auf: sie wissen nicht, wer als Nächstes dran ist */
+  G.alert=G.alert||{};
+  for(const k of KIDS)if(k!==att&&k!==vic&&G.K[k]&&G.K[k].alive){const al=G.alert[k]=G.alert[k]||{lvl:0};al.lvl=Math.min(4,al.lvl+(att===PL?2:1));al.by=att}
+  if(att===PL)logMsg('Die anderen Reiche rüsten auf: Wachtürme an den Grenzen, mehr Truppen.','bad');
   for(const r of RES_KEYS)A.stock[r]+=V.stock[r]*0.5;
-  for(const id in NODES)if(G.own[id]===vic){G.own[id]=att;if(att===PL||vic===PL||G.known[id])G.known[id]={owner:att};if(G.lvl[id]){G.lvl[id]=Math.max(1,G.lvl[id]-1);G.mood[id]=25;G.dev[id]=0}if(G.fort[id])delete G.fort[id]}
+  for(const id in NODES)if(G.own[id]===vic){if(G.guard)delete G.guard[id];G.own[id]=att;if(att===PL||vic===PL||G.known[id])G.known[id]={owner:att};if(G.lvl[id]){G.lvl[id]=Math.max(1,G.lvl[id]-1);G.mood[id]=25;G.dev[id]=0}if(G.fort[id])delete G.fort[id]}
   if(att===PL){ /* das ganze Land der gefallenen Burg wird aufgedeckt */
     for(const id in NODES)if(NODES[id].owner===vic||KINGS[vic].capital===id){reveal(NODES[id].x,NODES[id].y,id===KINGS[vic].capital?620*SC:380*SC);G.known[id]={owner:att}}
   }
@@ -1214,6 +1264,7 @@ function econPlan(k,wOverride,prodOverride){
   gross.gold=pop*0.05*TAXM[K.tax]*(K.loy/100)*goldMoodF(k);add('gold',gross.gold);
   /* Ausgaben: Sold fürs Heer, Unterhalt für Befestigungen */
   let men=0;for(const a of sideArmies(k))men+=troops(a);for(const u of UK)men+=K.gar[u]||0;
+  if(G.guard)for(const id in G.guard)if(G.own[id]===k)men+=G.guard[id].have;
   let keep=G.wall[k]*12;for(const id in G.fort){const f=G.fort[id];if(f.owner===k&&G.own[id]===k)keep+=f.type==='turm'?10:4}
   const pay=men*SOLD;
   gross.pay=pay;gross.keep=keep;gross.men=men;add('gold',-(pay+keep));
@@ -1533,6 +1584,8 @@ function monthEnd(){
     const plan=applyEconomy(k);
     if(bs){const st=G.K[k].stock;for(const q in st0)if(typeof st[q]==='number'&&st[q]>st0[q])st[q]=st0[q];if(k===PL)logMsg('Deine Burg ist belagert: Es kommen keine Lieferungen an!','bad')}
     absorbGarrison(k);
+    guardMonth(k);
+    if(G.alert&&G.alert[k]&&G.alert[k].lvl>0&&dateInfo(G.time).m%3===0)G.alert[k].lvl--;
     if(k===PL&&!G.over){
       const wc=wealthCheck();G.wealth=wc.ok?(G.wealth||0)+1:0;G.lostMonth=false;
       if(G.wealth>=WEALTH_MONTHS)G.over={winner:PL,reason:'Dein Reich ist wirtschaftlich gesichert: Felder, Minen und Werkstätten liefern, die Kassen sind voll und die Grenzen halten. Du hast das Land zum Wohlstand geführt!'};
@@ -1860,7 +1913,7 @@ function threatOf(k,id){
   const n=NODES[id];let t=0;
   for(const j of KIDS){
     if(j===k||!G.K[j]||!G.K[j].alive)continue;
-    const gr=1+0.3*Math.min(3,(G.grudge[k]&&G.grudge[k][j])||0);
+    const gr=(1+0.3*Math.min(3,(G.grudge[k]&&G.grudge[k][j])||0))*(1+0.35*((G.alert&&G.alert[k]&&G.alert[k].lvl)||0)*(G.alert&&G.alert[k]&&G.alert[k].by===j?1.5:0.6));
     for(const z of sideArmies(j)){const d=Math.hypot(armyPos(z).x-n.x,armyPos(z).y-n.y);if(d<700)t+=armyPower(z)*(1-d/700)*gr}
     for(const e of ADJ[id]){if(G.own[e.to]===j)t+=40*gr}
     const c=NODES[KINGS[j].capital];if(Math.hypot(c.x-n.x,c.y-n.y)<900)t+=20*gr;
@@ -1870,11 +1923,16 @@ function threatOf(k,id){
 /* KI baut Grenzorte militärisch aus und stellt sich auf die Bedrohung ein */
 function aiFortify(k){
   const K=G.K[k];
-  const ns=owned(k).map(id=>({id,t:threatOf(k,id)}));
+  const al0=(G.alert&&G.alert[k]&&G.alert[k].lvl)||0;
+  const ns=owned(k).map(id=>({id,t:threatOf(k,id)+(al0&&ADJ[id]&&ADJ[id].some(e=>G.own[e.to]&&G.own[e.to]!==k)?35*al0:0)}));
   const total=ns.reduce((q,x)=>q+x.t,0)/Math.max(1,ns.length);
   K.alloc=Math.max(40,Math.min(75,Math.round(45+total/6)));
-  const busy=K.orders.build.some(b=>b.kind==='schanze'||b.kind==='turm');
-  if(!busy&&G.rnd()<0.6){
+  const al=(G.alert&&G.alert[k]&&G.alert[k].lvl)||0;
+  if(al)K.alloc=Math.min(85,K.alloc+8*al);
+  const busyN=K.orders.build.filter(b=>b.kind==='schanze'||b.kind==='turm').length;
+  /* Wachen an bedrohten Orten festlegen */
+  for(const x of ns){if(NODES[x.id].type==='castle'||!G.fort[x.id]&&x.t<45)continue;const g=gdOf(x.id);g.want=Math.min(60,Math.round(x.t/25/10)*10)}
+  if(busyN<1+Math.min(2,al)&&G.rnd()<Math.min(0.95,0.6+0.12*al)){
     const cand=ns.filter(x=>NODES[x.id].type!=='castle'&&x.t>=45).sort((p,q)=>q.t-p.t);
     for(const x of cand){
       const f=G.fort[x.id];
@@ -1888,7 +1946,7 @@ function aiFortify(k){
 function aiCouncil(k){
   aiEconomy(k);
   const K=G.K[k],th=aiFortify(k);
-  aiRecruit(k,Math.min(5,Math.floor(th.total/80)));
+  aiRecruit(k,Math.min(7,Math.floor(th.total/80)+2*((G.alert&&G.alert[k]&&G.alert[k].lvl)||0)));
   if(K.orders.build.length===0&&G.wall[k]<2&&G.rnd()<(th.cap>100?0.7:0.3))orderBuild(k,'mauer',KINGS[k].capital);
 }
 function nearestFreeEco(b,limit){
@@ -3347,7 +3405,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.147 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.148 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3720,6 +3778,11 @@ function openNodeInfo(id){
     if(o.length)w.push(row('Erzeugt pro Monat',o.join(' ')));
   }
   if(own&&pp){const tx=taxOf(id);w.push(row('Steuern pro Monat',own===PL?'🪙 '+tx:'ca. 🪙 '+Math.round(tx/5)*5+' (geschätzt)'))}
+  if(own===PL&&n.type!=='castle'){
+    const gd=gdOf(id),cr=crewOf(id),goal=Math.max(gd.want,cr);
+    w.push('<div class="row"><span>🛡️ Wache</span><b><button class="gdb" data-gd="-10" data-id="'+id+'"'+(gd.want<=0?' disabled':'')+'>−</button> '+gd.have+' / '+goal+' Mann <button class="gdb" data-gd="10" data-id="'+id+'"'+(gd.want>=GUARD_MAX?' disabled':'')+'>+</button></b></div>');
+    w.push(row('Wache pro 10 Mann','🗡️10 🪙15 · Sold '+Math.round(10*SOLD*10)/10+' 🪙/Monat'+(cr?' · Turmbesatzung '+cr+' inklusive':'')));
+  }
   if(own===PL&&n.type!=='castle')w.push(row('Handelsroute',G.routes.some(r=>r.a===id||r.b===id)?'ja – Händler liefern zur Burg':'nein – baue Straßen zur Hauptburg'));
   /* Tipp: der wichtigste Hebel für diesen Ort */
   const tips=[];
@@ -3954,6 +4017,13 @@ document.addEventListener('click',e=>{
   showHint(found.slice(0,3).map(z=>'<b>'+z[0]+' '+z[1]+'</b><br>'+z[2]).join('<hr style="border:0;border-top:1px solid #a88">'),e.clientX,e.clientY);
 },false);
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#hint'))$('hint').style.display='none'},true);
+$('card').addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('button[data-gd]');if(!b||b.disabled)return;
+  e.stopPropagation();
+  const id=b.dataset.id,g=gdOf(id);
+  g.want=clamp(g.want+Number(b.dataset.gd),0,GUARD_MAX);
+  openNodeInfo(id);
+},true);
 $('goBtn').onclick=()=>{const a=selArmy();if(a&&G.pick){planArmy(a,G.pick);G.pick=null;updateHud()}};
 $('tOrt').onclick=()=>{$('info').classList.toggle('open');updateHud()};
 $('bHelp').onclick=openHelp;
@@ -4028,7 +4098,7 @@ function loadGame(){
     g.mode=g.mode||'normal';g.persona=g.persona||{};g.grudge=g.grudge||{};g.start0=g.start0||{};
     MODE=g.mode;
     if(!d.wv)for(const k in g.wall)g.wall[k]=Math.max(0,Math.min(2,g.wall[k]-1));
-    g.rank=g.rank||{};g.plund=g.plund||{};
+    g.rank=g.rank||{};g.plund=g.plund||{};g.guard=g.guard||{};g.alert=g.alert||{};
     G=g;fixOwners();
     buildBackground(d.seed);
     for(const [i,t,f] of d.edges)applyEdge(EDGES[i],t,f);
