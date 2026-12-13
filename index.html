@@ -793,9 +793,21 @@ const UICON={inf:'🛡️',bow:'🏹',cav:'🐎',can:'<svg viewBox="0 0 24 20" w
 const costText=c=>Object.keys(c).filter(r=>c[r]>0).map(r=>{const lack=G&&G.K&&G.K[PL]&&G.K[PL].stock[r]<c[r];return '<span class="ic'+(lack?' lack':'')+'">'+RICON[r]+'<b>'+c[r]+'</b></span>'}).join('');
 const WEAP=['arms','bows','ammo'];
 const weapSum=(o)=>WEAP.reduce((t,r)=>t+(o[r]||0),0);
+const HA=(t,x)=>' data-h="'+encodeURIComponent(t+'|'+x)+'"';
+const RNAME={food:'Brot',wood:'Holz',ore:'Erz',coal:'Kohle',iron:'Eisen',gold:'Gold',arms:'Waffen',cannons:'Kanonen'};
+const RUSE={food:'Nahrung für Volk und Heer.',wood:'Für Bauten, Straßen und Bögen.',ore:'Wird mit Kohle zu Eisen geschmolzen.',coal:'Brennstoff fürs Schmelzen und Schmieden.',iron:'Rohstoff der Schmiede für Waffen und Katapulte.',gold:'Bezahlt Sold, Unterhalt, Bauten und Rekruten.',arms:'Schwerter, Bögen und Munition für dein Heer.',cannons:'Katapulte und Kanonen für Belagerungen.'};
+function resHint(r){
+  const p=econPlan(PL),K=G.K[PL];
+  const grp=WEAP.includes(r)?WEAP:[r],st=grp.reduce((t,x)=>t+K.stock[x],0),d=grp.reduce((t,x)=>t+p.d[x],0);
+  let msg;
+  if(Math.abs(d)<0.5)msg='Der Vorrat bleibt etwa gleich.';
+  else if(d>0)msg='Der Vorrat wächst um etwa '+Math.round(d)+' pro Monat.';
+  else msg='Der Vorrat schrumpft um etwa '+Math.round(-d)+' pro Monat'+(st>0?' und reicht noch ca. '+(st/-d).toFixed(1).replace('.',',')+' Monate':' und ist leer')+'.';
+  return HA((RICON[WEAP.includes(r)?'arms':r])+' '+(RNAME[WEAP.includes(r)?'arms':r]||r)+': '+Math.floor(st),RUSE[WEAP.includes(r)?'arms':r]+' '+msg);
+}
 const stockText=ks=>{let done=false;return ks.map(r=>{
-  if(WEAP.includes(r)){if(done)return '';done=true;return '<span class="ic">'+RICON.arms+'<b>'+Math.floor(weapSum(G.K[PL].stock))+'</b></span>'}
-  return '<span class="ic">'+RICON[r]+'<b>'+Math.floor(G.K[PL].stock[r])+'</b></span>'}).join('')};
+  if(WEAP.includes(r)){if(done)return '';done=true;return '<span class="ic"'+resHint(r)+'>'+RICON.arms+'<b>'+Math.floor(weapSum(G.K[PL].stock))+'</b></span>'}
+  return '<span class="ic"'+resHint(r)+'>'+RICON[r]+'<b>'+Math.floor(G.K[PL].stock[r])+'</b></span>'}).join('')};
 const fmtTime=t=>{t=Math.floor(t);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 
 function mkArmy(side,name,units,node){
@@ -3512,7 +3524,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.156 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.157 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3647,10 +3659,14 @@ function ecoForecast(){
     h+='<tr><td>'+(WEAP.includes(r)?RICON.arms:RICON[r])+'</td><td>'+f0(lager)+'</td><td class="pos">'+(g>=0.5?'+'+f0(g):'')+'</td><td class="neg">'+(use>=0.5?'−'+f0(use):'')+'</td><td class="'+(d<-0.5?'neg':d>0.5?'pos':'')+'"><b>'+sgn(d)+'</b></td></tr>';
   }
   h+='</table>';
-  h+='<div class="icrow wofuer"><span class="ic">🪙 Sold <b>−'+f0(p.gross.pay)+'</b></span><span class="ic">🛡️ '+f0(p.gross.men)+' Mann</span><span class="ic">🏰 Unterhalt <b>−'+f0(p.gross.keep)+'</b></span><span class="ic">🍞 Volk isst <b>−'+f0(p.eat)+'</b></span></div>';
+  {const men=p.gross.men,pay=p.gross.pay,keep=p.gross.keep,nT=Object.values(G.fort).filter(f=>f.owner===PL&&f.type==='turm').length,nS=Object.values(G.fort).filter(f=>f.owner===PL&&f.type!=='turm').length,wl=G.wall[PL]||0;
+   const parts=[];if(wl)parts.push('Burgmauer Stufe '+wl+' = '+wl*12);if(nT)parts.push(nT+' Kaserne(n) = '+nT*10);if(nS)parts.push(nS+' Wachturm/-türme = '+nS*4);
+   const ukT=keep>0?'Das Gold pro Monat für deine Befestigungen: '+parts.join(', ')+'. Sie schützen dich, kosten aber jeden Monat.':'Aktuell 0: Du hast weder Burgmauer noch Wachturm oder Kaserne, deshalb fallen keine Kosten an. Jede Befestigung schützt, kostet aber monatlich Gold (Mauer 12, Kaserne 10, Wachturm 4).';
+   const eatT='Dein Volk und Heer essen '+f0(p.eat)+' Brot pro Monat. Die Ernte bringt '+f0(p.gross.food)+'. '+(p.d.food>=0?'Es bleibt ein Plus von '+f0(p.d.food)+', der Vorrat wächst.':'Es fehlen '+f0(-p.d.food)+' pro Monat, der Vorrat schrumpft. Bau Felder aus oder erobere Äcker.');
+   h+='<div class="icrow wofuer"><span class="ic"'+HA('🪙 Sold −'+f0(pay),'Lohn für '+f0(men)+' Mann, je '+SOLD+' Gold pro Monat. Wird am Monatsende vom Einkommen abgezogen. Reicht das Gold nicht, desertieren Soldaten und das Volk wird unzufrieden.')+'>🪙 Sold <b>−'+f0(pay)+'</b></span><span class="ic"'+HA('🛡️ '+f0(men)+' Mann','Alle Männer in Heeren, Wachen und Reserve. Je mehr Männer, desto höher der Sold.')+'>🛡️ '+f0(men)+' Mann</span><span class="ic"'+HA('🏰 Unterhalt −'+f0(keep),ukT)+'>🏰 Unterhalt <b>−'+f0(keep)+'</b></span><span class="ic"'+HA('🍞 Volk isst −'+f0(p.eat),eatT)+'>🍞 Volk isst <b>−'+f0(p.eat)+'</b></span></div>';}
   {const g=p.d.gold,al=K.alloc===undefined?50:K.alloc,pb=potBau(PL),pm=K.stock.gold-pb;
    const nb=g>=0?pb+g*al/100:(K.stock.gold>0?pb*(K.stock.gold+g)/K.stock.gold:0),nm=Math.max(0,K.stock.gold+g)-Math.max(0,nb);
-   h+='<div class="icrow"><span class="ic">⚔️ Heer-Kasse <b>'+f0(pm)+' → '+f0(nm)+'</b></span><span class="ic">⛏️ Bau-Kasse <b>'+f0(pb)+' → '+f0(Math.max(0,nb))+'</b></span></div>'}
+   h+='<div class="icrow"><span class="ic"'+HA('⚔️ Heer-Kasse: '+f0(pm)+' Gold','Dein Gold für Rekruten, Katapulte und Wachen. Jetzt '+f0(pm)+', zum Monatsende voraussichtlich '+f0(nm)+'. Den Anteil bestimmst du bei Ausgabenverteilung (Militär).')+'>⚔️ Heer-Kasse <b>'+f0(pm)+' → '+f0(nm)+'</b></span><span class="ic"'+HA('⛏️ Bau-Kasse: '+f0(pb)+' Gold','Dein Gold für Straßen, Dorfausbau, Handel und Befestigungen. Jetzt '+f0(pb)+', zum Monatsende voraussichtlich '+f0(Math.max(0,nb))+'. Den Anteil bestimmst du bei Ausgabenverteilung (Verwaltung &amp; Bau).')+'>⛏️ Bau-Kasse <b>'+f0(pb)+' → '+f0(Math.max(0,nb))+'</b></span></div>'}
   h+='<p><small>Rekruten, Bauten und Straßen zahlst du sofort aus dem Lager. Waffen, Bögen und Munition werden dabei verbraucht.</small></p>';
   if(p.d.food<0)h+='<p class="neg">Brot reicht nicht! Es droht Hunger.</p>';
   if(K.stock.gold+p.d.gold<0)h+='<p class="neg">Das Gold reicht nicht für den Sold! Soldaten desertieren.</p>';
@@ -4123,6 +4139,10 @@ function showHint(html,x,y){
 document.addEventListener('click',e=>{
   const t=e.target;if(!t||!t.closest||!G||t.closest('#hint'))return;
   if(t.closest('canvas,#pauseShield,#goBtn'))return;
+  const hb=t.closest('[data-h]');
+  if(hb){const [ti,tx]=decodeURIComponent(hb.dataset.h).split('|');showHint('<b>'+ti+'</b><br>'+tx,e.clientX,e.clientY);return}
+  const tt=t.closest('[title]');
+  if(tt&&tt.getAttribute('title')&&!t.closest('button')){showHint(tt.getAttribute('title'),e.clientX,e.clientY);return}
   const rc=t.closest('.rc');
   if(rc&&SYMRC[rc.id]){const r=SYMRC[rc.id],q=SYMHELP.find(z=>z[0]===r[0]);showHint('<b>'+r[0]+' '+q[1]+'</b><br>'+q[2]+'<br><small>Bestand und Plus/Minus pro Monat.</small>',e.clientX,e.clientY);return}
   if(t.closest('button'))return;
