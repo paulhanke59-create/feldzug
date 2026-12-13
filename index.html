@@ -1090,8 +1090,7 @@ function onArrive(a){
   if(n.type==='castle'){
     const ow=G.own[n.id];
     if(ow!==side&&G.K[ow]&&G.K[ow].alive){
-      if(!(a.units.can>0)&&!canAt(side,n.id)){if(side===PL&&a.dest===n.id)logMsg('Ohne Katapult kann '+n.name+' nicht gestürmt werden.','bad')}
-      else conquer(side,ow);
+      if(menOf(a)-(a.units.scout||0)>=10)conquer(side,ow); /* kein Verteidiger mehr im Ort: die Burg fällt */
     }
   }else if(G.own[n.id]!==side&&(isEco(n)||n.type==='tower')){
     const ow0=G.own[n.id];
@@ -1762,7 +1761,7 @@ function checkSieges(){
     const n=NODES[a.at];if(n.type!=='castle')continue;
     const ow=G.own[n.id];
     if(ow===a.side||!ow||!G.K[ow]||!G.K[ow].alive||enemyAt(a.side,n.id))continue;
-    if(a.units.can>0||canAt(a.side,n.id)){conquer(a.side,ow);return}
+    if(menOf(a)-(a.units.scout||0)>=10){conquer(a.side,ow);return}
   }
 }
 function collisions(){
@@ -3344,7 +3343,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.143 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.144 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
