@@ -755,10 +755,11 @@ const passOk=(k,id)=>G.own[id]===k||(G.own[id]==null&&NEUTRAL_T.indexOf(NODES[id
 const owned=k=>Object.keys(NODES).filter(id=>G.own[id]===k);
 const lvlF=id=>(NODES[id].type==='castle'?1:0.6+0.2*(G.lvl[id]||1))*(G.pf[id]||1)*(G.plund&&G.plund[id]>G.time?0.5:1);
 /* Steuern pro Monat, die ein Ort abwirft (Gold) */
+const moodF=id=>{const m=G.mood&&G.mood[id];return m===undefined||NODES[id].type==='castle'?1:1+0.5*(m-60)/100};
 function taxOf(id){
   const k=G.own[id];if(!k||!G.K[k])return 0;
   const K=G.K[k],tm=k===PL?TAXM[K.tax]:1,loy=k===PL?K.loy:75;
-  return POPN[NODES[id].type]?Math.round(popN(id)*0.05*tm*(loy/100)):0;
+  return POPN[NODES[id].type]?Math.round(popN(id)*0.05*tm*(loy/100)*moodF(id)):0;
 }
 const coinsOf=id=>{const t=taxOf(id),g=Math.floor(t/5),sv=t%5?1:0;return{g,s:sv,n:Math.max(1,g+sv)}};
 const ABL={farm:'🌾 Felder ausbauen',lumber:'🪓 Holzlager ausbauen',mine:'⛏️ Bergwerk ausbauen',coal:'⚫ Meiler ausbauen'};
@@ -1176,7 +1177,8 @@ function econCaps(k){
   for(const id of owned(k)){const cn=CAPN[NODES[id].type];if(cn)for(const x in cn)c[x]+=cn[x]*lvlF(id)}
   return c;
 }
-const prodMult=k=>0.6+0.4*G.K[k].loy/100;
+const goldMoodF=k=>{let w=0,s=0;for(const id of owned(k)){const p=(POPN[NODES[id].type]||0)*lvlF(id)*RANKM[rankOf(id)];w+=p;s+=p*moodF(id)}return w?s/w:1};
+const prodMult=k=>(0.6+0.4*G.K[k].loy/100)*goldMoodF(k);
 const SOLD=0.2;
 function econPlan(k,wOverride,prodOverride){
   const K=G.K[k],w=wOverride||K.w,caps=econCaps(k),Wk=workforce(k),pm=prodMult(k);
@@ -1206,7 +1208,7 @@ function econPlan(k,wOverride,prodOverride){
   add('wood',-u*3.5);add('bows',u);add('ammo',u*3);gross.bows=u;
   const pop=popOf(k);
   const eat=pop*0.45;add('food',-eat);
-  gross.gold=pop*0.05*TAXM[K.tax]*(K.loy/100);add('gold',gross.gold);
+  gross.gold=pop*0.05*TAXM[K.tax]*(K.loy/100)*goldMoodF(k);add('gold',gross.gold);
   /* Ausgaben: Sold fürs Heer, Unterhalt für Befestigungen */
   let men=0;for(const a of sideArmies(k))men+=troops(a);for(const u of UK)men+=K.gar[u]||0;
   let keep=G.wall[k]*12;for(const id in G.fort){const f=G.fort[id];if(f.owner===k&&G.own[id]===k)keep+=f.type==='turm'?10:4}
@@ -3331,7 +3333,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.141 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.142 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3736,7 +3738,7 @@ function openNodeInfo(id){
     else if(n.type==='village'&&rk===1&&!G.fort[id])taxTip='Baue einen Wachturm. Danach kannst du Stadtrecht kaufen.';
     else if(n.type==='village'&&rk===1)taxTip='Kaufe Stadtrecht. Die Stadt zahlt noch mehr Steuern.';
     else if(G.plund&&G.plund[id]>G.time)taxTip='Halte Feinde fern. Bis zur Erholung zahlt der Ort nur die Hälfte.';
-    else if(G.mood[id]<75)taxTip='Ein Wachturm schützt den Ort und hebt die Stimmung. Zufriedene Bewohner zahlen mehr.';
+    else if(G.mood[id]<75)taxTip='Ein Wachturm schützt den Ort und hebt die Stimmung. Zufriedene Bewohner zahlen mehr Steuern und arbeiten fleißiger.';
     else taxTip='Mehr geht hier kaum: Der Ort ist voll entwickelt.';
   }
   const tipHtml=own===PL&&(pp||isC)?'<h3>💡 Tipp</h3><p><small>'+(tips[0]||'Nichts zu tun: Der Ort läuft gut.')+'</small></p>'+(taxTip&&taxTip!==tips[0]?'<p><small>🪙 '+taxTip+'</small></p>':''):'';
