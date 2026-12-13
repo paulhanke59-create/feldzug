@@ -1755,6 +1755,16 @@ function resolveBattle(x,y){
     }
   }
 }
+/* Burg fällt, sobald ein Heer mit Katapult dort steht und kein Verteidiger mehr da ist (nicht nur bei der Ankunft) */
+function checkSieges(){
+  for(const a of G.armies){
+    if(!a.alive||a.at===null||a.path.length)continue;
+    const n=NODES[a.at];if(n.type!=='castle')continue;
+    const ow=G.own[n.id];
+    if(ow===a.side||!ow||!G.K[ow]||!G.K[ow].alive||enemyAt(a.side,n.id))continue;
+    if(a.units.can>0||canAt(a.side,n.id)){conquer(a.side,ow);return}
+  }
+}
 function collisions(){
   const L=G.armies.filter(a=>a.alive);
   for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
@@ -2058,6 +2068,7 @@ function step(dt){
   }
   stepCarts(dt);
   collisions();
+  checkSieges();
   updateParts(dt);updateFx(dt);
   G.accS+=dt;while(G.accS>=1&&!G.over){G.accS-=1;secondTick();
     mergeGarrisons();
@@ -3226,7 +3237,7 @@ function nodeInfoHtml(id){
   h+='<div class="btns">';
   if(a&&a.at!==id){
     const pv=previewSegs(a,id);
-    const noCan=n.type==='castle'&&own!==PL&&G.K[own]&&G.K[own].alive&&!(a.units.can>0)&&!canAt(PL,id);
+    const noCan=n.type==='castle'&&own!==PL&&G.K[own]&&G.K[own].alive&&false;
     h+=pv?'<button class="go" data-act="go"'+(noCan?' disabled':'')+'>'+(noCan?UICON.can+' nötig · ':'')+'Hierher marschieren · ca. '+Math.ceil(pv.secs)+' s</button>':'<span class="bad">Nicht erreichbar</span>';
   }
   if(own===PL&&n.type!=='castle'){
@@ -3296,7 +3307,7 @@ function updateHud(){
   {const hb2=$('hud').getBoundingClientRect();$('info').style.bottom=Math.round(innerHeight-hb2.top+6)+'px'}
   {const gb=$('goBtn'),ov=!$('overlay').classList.contains('hide');let show=false;
    if(a&&G.pick&&G.pick!==a.at&&!ov&&!G.paused&&!$('info').classList.contains('open')&&!(a.dest===G.pick&&a.path.length)){
-     const pv=previewSegs(a,G.pick),nn=NODES[G.pick],ow=G.own[G.pick],noCan=G.known[G.pick]&&nn.type==='castle'&&ow!==PL&&G.K[ow]&&G.K[ow].alive&&!(a.units.can>0)&&!canAt(PL,G.pick);
+     const pv=previewSegs(a,G.pick),nn=NODES[G.pick],ow=G.own[G.pick],noCan=G.known[G.pick]&&nn.type==='castle'&&ow!==PL&&G.K[ow]&&G.K[ow].alive&&false;
      if(pv){show=true;const t=(noCan?UICON.can+' nötig':'➡️ Hierher marschieren · '+Math.ceil(pv.secs)+' s');if(gb._t!==t){setHTML(gb,t);gb._t=t}gb.disabled=!!noCan;gb.style.bottom=Math.round(innerHeight-$('hud').getBoundingClientRect().top+10)+'px'}}
    gb.style.display=show?'block':'none'}
   {const pn=G.pick?(G.known[G.pick]?NODES[G.pick].name:'Unerforscht'):(a&&a.at!==null?NODES[a.at].name:'unterwegs');if($('tOrtN').textContent!==pn)$('tOrtN').textContent=pn}
@@ -3333,7 +3344,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.142 · 13.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.143 · 13.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
