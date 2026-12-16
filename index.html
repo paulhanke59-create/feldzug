@@ -260,7 +260,7 @@ button.gdb{min-width:30px;height:26px;margin:0 4px;font:bold 16px Georgia,serif;
 const SC=1.6,W=4160,H=4160,BGS=0.65,LF=1+(SC-1)*0.5;
 const MOVE_F={road:1,plain:2,forest:3,hills:3,swamp:4,mountain:5};
 const SUP_F ={road:1,plain:1.8,forest:3,hills:3,swamp:5,mountain:8};
-const COLLIDE_DIST=60, MAX_ARMIES=6, MIN_SPLIT=20, MIN_ALIVE=25;
+const COLLIDE_DIST=60, MAX_ARMIES=6, MIN_SPLIT=6, MIN_ALIVE=5;
 const KIDS=['k0','k1','k2','k3','k4','k5'], PL='k0';
 const KINGS={
   k0:{name:'Alderheim', cap:'Burg Alderheim',  color:'#B5432E',dark:'#7A2E1D'},
@@ -708,11 +708,11 @@ const ectx=explCv.getContext('2d');
 const bump={};
 
 /* ---------- Wirtschaftsdaten ---------- */
-const POPN={castle:500,village:300,farm:100,lumber:200,mine:250,coal:200};
+const POPN={castle:150,village:90,farm:30,lumber:60,mine:75,coal:60};
 const RANKM=[1,1.5,2.4],RANKLAB=['','Markt','Stadt'];
 const rankOf=id=>(G.rank&&G.rank[id])|0;
 const typeLab=id=>{const n=NODES[id];return n.type==='village'&&rankOf(id)?RANKLAB[rankOf(id)]:TYPE_LAB[n.type]};
-const CAPN={castle:{craft:160},village:{farm:40,craft:40,wood:10},farm:{farm:200},lumber:{wood:120},mine:{ore:100},coal:{coal:120}};
+const CAPN={castle:{craft:48},village:{farm:12,craft:12,wood:3},farm:{farm:60},lumber:{wood:36},mine:{ore:30},coal:{coal:36}};
 const PROFS=['farm','wood','ore','coal','smelt','smith','fletch'];
 const PLAB={farm:'Bauern',wood:'Holzfäller',ore:'Bergleute (Erz)',coal:'Köhler (Kohle)',smelt:'Hüttenleute (Eisen)',smith:'Schmiede',fletch:'Bogner (Bögen, Munition)'};
 const PRATE={farm:3.2,wood:1.6,ore:1.1,coal:1.9};
@@ -725,19 +725,19 @@ const RECR={
   can:  {n:1, cost:{cannons:1,gold:15}},
   scout:{n:4, cost:{gold:20,wood:8}}
 };
-const WALL_COST=[{wood:80,iron:30,gold:100},{wood:170,iron:80,gold:240}],WALL_DAYS=[20,35];
+const WALL_COST=[{wood:40,iron:15,gold:50},{wood:85,iron:40,gold:120}],WALL_DAYS=[20,35];
 const wallCost=k=>WALL_COST[Math.min(1,G.wall[k])];
 const FORT={
-  schanze:{name:'Wachturm',cost:{wood:30,gold:80},desc:'Steinturm: Verteidigung +30 %'},
-  turm:   {name:'Kaserne',cost:{wood:60,gold:200,iron:20},desc:'Verteidigung +35 %, weite Sicht'},
-  ausbau: {name:'Dorf fördern',cost:{wood:40,gold:60},desc:'Mehr Wohlstand: Ort steigt schneller auf'},
+  schanze:{name:'Wachturm',cost:{wood:15,gold:40},desc:'Steinturm: Verteidigung +30 %'},
+  turm:   {name:'Kaserne',cost:{wood:30,gold:100,iron:10},desc:'Verteidigung +35 %, weite Sicht'},
+  ausbau: {name:'Dorf fördern',cost:{wood:20,gold:30},desc:'Mehr Wohlstand: Ort steigt schneller auf'},
   strasse:{name:'Straße',cost:{},desc:'Ausbau eines Weges zur Straße'},
   markt:  {name:'Marktrecht',cost:{wood:100,gold:250},desc:'Das Dorf wird Markt: mehr Einwohner, Handwerk und Steuern'},
   stadt:  {name:'Stadtrecht',cost:{wood:200,gold:600,iron:50},desc:'Der Markt wird Stadt: Mauer, Rat, viel mehr Einwohner und Steuern'},
-  mauer:  {name:'Burgmauer',cost:{wood:80,iron:30,gold:100},desc:'Stufe 1 und 2: die Burg wird deutlich stärker'}
+  mauer:  {name:'Burgmauer',cost:{wood:40,iron:15,gold:50},desc:'Stufe 1 und 2: die Burg wird deutlich stärker'}
 };
 const blankUnits=()=>{const u={};for(const k of UK)u[k]=0;return u};
-const startStock=()=>({food:700,wood:200,ore:120,coal:90,iron:80,gold:250,arms:60,bows:20,ammo:120,cannons:2});
+const startStock=()=>({food:320,wood:70,ore:40,coal:30,iron:30,gold:90,arms:25,bows:8,ammo:40,cannons:0});
 const ck=(a,b)=>a.id<b.id?a.id+'|'+b.id:b.id+'|'+a.id;
 const troops=a=>{let s=0;for(const k of UK)s+=a.units[k]||0;return s};
 const foodCap=a=>Math.round(30+troops(a)*0.11);
@@ -758,7 +758,7 @@ const KP=k=>G.K[k];
 const NEUTRAL_T=['cross','ruin','pass','bridge'];
 const passOk=(k,id)=>G.own[id]===k||(G.own[id]==null&&NEUTRAL_T.indexOf(NODES[id].type)>=0);
 const owned=k=>Object.keys(NODES).filter(id=>G.own[id]===k);
-const lvlF=id=>(NODES[id].type==='castle'?1:0.6+0.2*(G.lvl[id]||1))*(G.pf[id]||1)*(G.plund&&G.plund[id]>G.time?0.5:1);
+const lvlF=id=>(NODES[id].type==='castle'?1:0.6*Math.pow(1.7,(G.lvl[id]||1)-1))*(G.pf[id]||1)*(G.plund&&G.plund[id]>G.time?0.5:1);
 /* Steuern pro Monat, die ein Ort abwirft (Gold) */
 const moodF=id=>{const m=G.mood&&G.mood[id];return m===undefined||NODES[id].type==='castle'?1:1+0.5*(m-60)/100};
 function taxOf(id){
@@ -852,7 +852,7 @@ function newGame(){
     G.wall[k]=0;G.cnt[k]=1;
     const cap=KINGS[k].capital;
     const j=1+(KIDS.indexOf(k)%3)*0.05;
-    G.armies.push(mkArmy(k,'Hauptheer',{inf:Math.round(170*j),bow:Math.round(70*j),cav:Math.round(30*j),can:6,scout:4},cap));
+    G.armies.push(mkArmy(k,'Hauptheer',{inf:20},cap));
   }
   G.sel=sideArmies(PL)[0].id;
   {const ps=PERSONAS.slice();for(let i=ps.length-1;i>0;i--){const j=Math.floor(G.rnd()*(i+1));[ps[i],ps[j]]=[ps[j],ps[i]]}
@@ -861,15 +861,15 @@ function newGame(){
    for(const k of KIDS)G.start0[k]=owned(k).length}
   buildBackground(seed);
   for(const id in NODES)G.known[id]=null;
-  G.rank={};G.plund={};G.guard={};G.alert={};G.vgar={};G.visited={};G.vgot={};G.pf={};G.lvl={};G.mood={};G.dev={};G.devLog=[];
-  for(const id in NODES){G.pf[id]=0.82+G.rnd()*0.36;if(NODES[id].type==='castle')continue;G.lvl[id]=G.own[id]?2:1;G.mood[id]=G.own[id]?70:50;G.dev[id]=0}
+  G.rank={};G.plund={};G.guard={};G.alert={};G.petition={};G.vgar={};G.visited={};G.vgot={};G.pf={};G.lvl={};G.mood={};G.dev={};G.devLog=[];
+  for(const id in NODES){G.pf[id]=0.82+G.rnd()*0.36;if(NODES[id].type==='castle')continue;G.lvl[id]=1;G.mood[id]=G.own[id]?70:50;G.dev[id]=0}
   for(const id in NODES){
     if(NODES[id].type!=='village')continue;
-    const n=6+Math.floor(G.rnd()*6),ow=G.own[id];
-    if(ow){G.K[ow].gar.inf+=n;G.vgot[id]=n}else G.vgar[id]=n;
+    const n=2+Math.floor(G.rnd()*3),ow=G.own[id];
+    if(ow){G.vgot[id]=0}else G.vgar[id]=n;
   }
   fixOwners();
-  for(const id in NODES){if(NODES[id].type==='village'&&G.own[id]&&!G.vgot[id]){const n=6+Math.floor(G.rnd()*6);G.K[G.own[id]].gar.inf+=n;G.vgot[id]=n}}
+  for(const id in NODES){if(NODES[id].type==='village'&&G.own[id]&&!G.vgot[id]){G.vgot[id]=0}}
   for(const k of KIDS)G.K[k].w=adviseWeights(k);
   const cp=NODES[KINGS[PL].capital];
   reveal(cp.x,cp.y,300);
@@ -886,7 +886,7 @@ function fixOwners(){
     if(!best)continue;
     G.own[id]=best;
     if(G.vgar&&G.vgar[id]){delete G.vgar[id]}
-    if(G.lvl&&G.lvl[id]!==undefined&&G.lvl[id]<2){G.lvl[id]=2;G.mood[id]=70}
+    if(G.lvl&&G.lvl[id]!==undefined&&G.lvl[id]<1){G.lvl[id]=1;G.mood[id]=70}
   }
 }
 function logMsg(text,cls){G.log.push({t:G.time,text,cls:cls||''});if(G.log.length>80)G.log.shift()}
@@ -1098,7 +1098,7 @@ function plunderNode(a,n){
 function occupySensible(a,n){
   if(a.side===PL)return false;
   const p=G.persona&&G.persona[a.side];if(p==='bewahrer')return false;
-  if(menOf(a)<50)return false;
+  if(menOf(a)<15)return false;
   const ow=G.own[n.id];if(!ow)return true;
   if(ADJ[n.id]&&ADJ[n.id].some(e=>G.own[e.to]===a.side))return true;
   const mine=NODES[KINGS[a.side].capital],his=NODES[KINGS[ow].capital];
@@ -1291,7 +1291,7 @@ function econPlan(k,wOverride,prodOverride){
   /* Ausgaben: Sold fürs Heer, Unterhalt für Befestigungen */
   let men=0;for(const a of sideArmies(k))men+=troops(a);for(const u of UK)men+=K.gar[u]||0;
   if(G.guard)for(const id in G.guard)if(G.own[id]===k)men+=G.guard[id].have;
-  let keep=G.wall[k]*12;for(const id in G.fort){const f=G.fort[id];if(f.owner===k&&G.own[id]===k)keep+=f.type==='turm'?10:4}
+  let keep=G.wall[k]*5;for(const id in G.fort){const f=G.fort[id];if(f.owner===k&&G.own[id]===k)keep+=f.type==='turm'?4:2}
   const pay=men*SOLD;
   gross.pay=pay;gross.keep=keep;gross.men=men;add('gold',-(pay+keep));
   return{alloc,eff,caps,Wk,d,gross,eat,pop,pm,unused:Math.max(0,Wk-(eff.farm+eff.wood+eff.ore+eff.coal+eff.smelt+eff.smith+eff.fletch))};
@@ -1301,11 +1301,11 @@ const WEALTH_MONTHS=6;
 function wealthCheck(){
   const K=G.K[PL],p=econPlan(PL),s=K.stock;
   const c=[
-    {k:'food',ok:s.food>=600&&p.d.food>=0,t:'Brot: mindestens 600 im Lager und kein Minus'},
-    {k:'wood',ok:s.wood>=300,t:'Holz: mindestens 300'},
-    {k:'iron',ok:s.iron>=150,t:'Eisen: mindestens 150'},
-    {k:'arms',ok:s.arms>=60,t:'Waffen: mindestens 60'},
-    {k:'gold',ok:s.gold>=400&&p.d.gold>=0,t:'Gold: mindestens 400 und kein Minus'},
+    {k:'food',ok:s.food>=180&&p.d.food>=0,t:'Brot: mindestens 180 im Lager und kein Minus'},
+    {k:'wood',ok:s.wood>=90,t:'Holz: mindestens 90'},
+    {k:'iron',ok:s.iron>=45,t:'Eisen: mindestens 45'},
+    {k:'arms',ok:s.arms>=20,t:'Waffen: mindestens 20'},
+    {k:'gold',ok:s.gold>=120&&p.d.gold>=0,t:'Gold: mindestens 120 und kein Minus'},
     {k:'border',ok:!G.lostMonth&&!K.hunger&&!K.unpaid,t:'Grenzen sicher: kein Ort verloren, kein Hunger, Sold bezahlt'}
   ];
   return{c,ok:c.every(x=>x.ok)};
@@ -1346,10 +1346,31 @@ function moodInfo(id){
   else if(ADJ[id].some(({to})=>G.armies.some(a=>a.alive&&a.side!==k&&a.at===to)))add('Feind in der Nähe',-8);
   return{target:clamp(t,0,100),reasons:r};
 }
+/* Markt-/Stadtrecht: Das Dorf bittet ab einer gewissen Entwicklung darum */
+function grantRight(id){
+  const k=G.own[id],kind=(G.petition&&G.petition[id])||'markt';
+  G.rank=G.rank||{};G.rank[id]=kind==='markt'?1:2;G.mood[id]=Math.min(100,(G.mood[id]||50)+20);
+  if(G.petition)delete G.petition[id];
+  if(kind==='stadt'&&(!G.fort[id]||G.fort[id].type==='schanze')){G.fort[id]={type:'turm',owner:k};if(k===PL)G.knownFort[id]={type:'turm',owner:k}}
+  if(k===PL){logMsg(NODES[id].name+' hat '+(kind==='markt'?'Marktrecht':'Stadtrecht')+' erhalten!','good');refreshKnown()}
+}
+function rightsStep(id,k){
+  if(NODES[id].type!=='village')return;
+  G.petition=G.petition||{};
+  const rk=rankOf(id),lv=G.lvl[id]||1,m=G.mood[id]||0;
+  let want=null;
+  if(rk===0&&lv>=3&&m>=55)want='markt';else if(rk===1&&lv>=5&&m>=65)want='stadt';
+  if(!want){if(G.petition[id])delete G.petition[id];return}
+  if(G.petition[id]===want)return;
+  G.petition[id]=want;
+  if(k===PL)logMsg('📜 '+NODES[id].name+' bittet um '+(want==='markt'?'Marktrecht':'Stadtrecht')+'! Öffne den Ort und gewähre es.','good');
+  else grantRight(id);
+}
 function bumpLevel(id,k){
   let ch=0;
-  while(G.dev[id]>=4&&G.lvl[id]<5){G.lvl[id]++;G.dev[id]-=4;ch=1}
-  while(G.dev[id]<=-4&&G.lvl[id]>1){G.lvl[id]--;G.dev[id]+=4;ch=-1}
+  const need=l=>Math.round(3*Math.pow(1.45,l-1));
+  while(G.lvl[id]<5&&G.dev[id]>=need(G.lvl[id])){G.dev[id]-=need(G.lvl[id]);G.lvl[id]++;ch=1}
+  while(G.lvl[id]>1&&G.dev[id]<=-need(G.lvl[id]-1)){G.dev[id]+=need(G.lvl[id]-1);G.lvl[id]--;ch=-1}
   if(G.lvl[id]>=5)G.dev[id]=Math.min(G.dev[id],0);
   if(G.lvl[id]<=1)G.dev[id]=Math.max(G.dev[id],0);
   if(ch&&k===PL)G.devLog.push(NODES[id].name+(ch>0?' blüht auf (Stufe '+G.lvl[id]+')':' verarmt (Stufe '+G.lvl[id]+')'));
@@ -1361,6 +1382,7 @@ function developNodes(k){
     G.mood[id]+=clamp(m.target-G.mood[id],G.K[k].hunger>0?-25:-10,10);
     if(G.mood[id]>=60)G.dev[id]+=1;else if(G.mood[id]<40)G.dev[id]-=1;
     bumpLevel(id,k);
+    rightsStep(id,k);
     unrestStep(id,k);
   }
 }
@@ -1492,7 +1514,7 @@ function buildAllowed(k,kind,node){
   if(kind==='mauer')return n.type==='castle'&&G.wall[k]<2&&!G.K[k].orders.build.some(b=>b.kind==='mauer');
   if(kind==='markt'||kind==='stadt'){
     if(n.type!=='village'||G.K[k].orders.build.some(b=>b.node===node&&(b.kind==='markt'||b.kind==='stadt')))return false;
-    return kind==='markt'?(G.lvl[node]||1)>=5&&rankOf(node)===0:rankOf(node)===1&&!!G.fort[node];
+    return false; /* Markt- und Stadtrecht werden vom Dorf erbeten, nicht gekauft */
   }
   if(n.type==='castle')return false;
   if(kind==='turm'?!(G.fort[node]&&G.fort[node].type==='schanze'):G.fort[node])return false;
@@ -1506,7 +1528,7 @@ function orderBuild(k,kind,node){
   if(!buildAllowed(k,kind,node)||!canPay(k,cost,cat))return false;
   pay(k,cost,cat);G.K[k].orders.build.push({kind,node,cost,lvl:kind==='mauer'?G.wall[k]+1:0,start:G.time,end:G.time+days*DAY_S});return true;
 }
-const roadCost=e=>({wood:Math.ceil(e.len/12),gold:Math.ceil(e.len/30)});
+const roadCost=e=>({wood:Math.ceil(e.len/24),gold:Math.ceil(e.len/60)});
 const buildLabel=b=>{if(b.kind==='strasse'){const e=EMAP[b.edge];return 'Straße '+NODES[e.a].name+' – '+NODES[e.b].name}return b.kind==='mauer'?'Burgmauer Stufe '+b.lvl:(b.kind==='ausbau'?ablOf(b.node).replace(/^\S+\s/,''):FORT[b.kind].name)+' bei '+NODES[b.node].name};
 function roadPending(k,e){return G.K[k].orders.build.some(b=>b.kind==='strasse'&&EMAP[b.edge]===e)}
 /* Straße A–B ist erlaubt, wenn A oder B schon über Straßen mit der Hauptburg verbunden ist */
@@ -2027,7 +2049,7 @@ function aiDecide(b){
     return;
   }
   if(b.units.scout>0&&b.units.scout>=troops(b)*0.5){b.path=[];return}
-  if(b.at===home&&troops(b)<140&&b.name!=='Hauptheer'&&sideArmies(k).length>1){b.path=[];b.dest=null;return}
+  if(b.at===home&&troops(b)<40&&b.name!=='Hauptheer'&&sideArmies(k).length>1){b.path=[];b.dest=null;return}
   if(b.at===null)return;                       /* unterwegs wird nicht umgeplant */
   const month=dateInfo(G.time).m;
   if(b.goal){
@@ -3431,7 +3453,7 @@ function nodeInfoHtml(id){
     const c=roadCost(e);
     h+='<button data-act="road" data-v="'+to+'">Straße nach '+NODES[to].name+' · '+costText(c)+'</button>';
   }
-  for(const kd of ['markt','stadt'])if(own===PL&&buildAllowed(PL,kd,id))h+='<button data-act="fort" data-v="'+kd+'"'+(canPay(PL,FORT[kd].cost,'bau')?'':' disabled')+'>'+FORT[kd].name+' · '+costText(FORT[kd].cost)+'</button>';
+  if(own===PL&&G.petition&&G.petition[id])h+='<button data-act="grant" class="main">📜 '+(G.petition[id]==='markt'?'Marktrecht':'Stadtrecht')+' gewähren (Bitte des Dorfes)</button>';
   if(own===PL&&buildAllowed(PL,'ausbau',id))h+='<button data-act="fort" data-v="ausbau"'+(canPay(PL,FORT.ausbau.cost,'bau')?'':' disabled')+'>'+ablOf(id)+' · '+costText(FORT.ausbau.cost)+'</button>';
   h+='<button data-act="info">'+'Info'+'</button>';
   h+='</div>';
@@ -3524,7 +3546,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.160 · 16.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.161 · 16.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -3660,8 +3682,8 @@ function ecoForecast(){
   }
   h+='</table>';
   {const men=p.gross.men,pay=p.gross.pay,keep=p.gross.keep,nT=Object.values(G.fort).filter(f=>f.owner===PL&&f.type==='turm').length,nS=Object.values(G.fort).filter(f=>f.owner===PL&&f.type!=='turm').length,wl=G.wall[PL]||0;
-   const parts=[];if(wl)parts.push('Burgmauer Stufe '+wl+' = '+wl*12);if(nT)parts.push(nT+' Kaserne(n) = '+nT*10);if(nS)parts.push(nS+' Wachturm/-türme = '+nS*4);
-   const ukT=keep>0?'Das Gold pro Monat für deine Befestigungen: '+parts.join(', ')+'. Sie schützen dich, kosten aber jeden Monat.':'Aktuell 0: Du hast weder Burgmauer noch Wachturm oder Kaserne, deshalb fallen keine Kosten an. Jede Befestigung schützt, kostet aber monatlich Gold (Mauer 12, Kaserne 10, Wachturm 4).';
+   const parts=[];if(wl)parts.push('Burgmauer Stufe '+wl+' = '+wl*5);if(nT)parts.push(nT+' Kaserne(n) = '+nT*4);if(nS)parts.push(nS+' Wachturm/-türme = '+nS*2);
+   const ukT=keep>0?'Das Gold pro Monat für deine Befestigungen: '+parts.join(', ')+'. Sie schützen dich, kosten aber jeden Monat.':'Aktuell 0: Du hast weder Burgmauer noch Wachturm oder Kaserne, deshalb fallen keine Kosten an. Jede Befestigung schützt, kostet aber monatlich Gold (Mauer 5, Kaserne 4, Wachturm 2).';
    const eatT='Dein Volk und Heer essen '+f0(p.eat)+' Brot pro Monat. Die Ernte bringt '+f0(p.gross.food)+'. '+(p.d.food>=0?'Es bleibt ein Plus von '+f0(p.d.food)+', der Vorrat wächst.':'Es fehlen '+f0(-p.d.food)+' pro Monat, der Vorrat schrumpft. Bau Felder aus oder erobere Äcker.');
    h+='<div class="icrow wofuer"><span class="ic"'+HA('🪙 Sold −'+f0(pay),'Lohn für '+f0(men)+' Mann, je '+SOLD+' Gold pro Monat. Wird am Monatsende vom Einkommen abgezogen. Reicht das Gold nicht, desertieren Soldaten und das Volk wird unzufrieden.')+'>🪙 Sold <b>−'+f0(pay)+'</b></span><span class="ic"'+HA('🛡️ '+f0(men)+' Mann','Alle Männer in Heeren, Wachen und Reserve. Je mehr Männer, desto höher der Sold.')+'>🛡️ '+f0(men)+' Mann</span><span class="ic"'+HA('🏰 Unterhalt −'+f0(keep),ukT)+'>🏰 Unterhalt <b>−'+f0(keep)+'</b></span><span class="ic"'+HA('🍞 Volk isst −'+f0(p.eat),eatT)+'>🍞 Volk isst <b>−'+f0(p.eat)+'</b></span></div>';}
   {const g=p.d.gold,al=K.alloc===undefined?50:K.alloc,pb=potBau(PL),pm=K.stock.gold-pb;
@@ -3939,7 +3961,7 @@ function openNodeInfo(id){
     if(CAPN[n.type]){const cc=capsShow(id),jobs=Object.values(cc).reduce((a,b)=>a+b,0),emp=Math.round(popShow(id)*0.65);
       if(emp<jobs*0.9&&lv<5)tips.push('Es fehlen Arbeiter. „'+ablOf(id).replace(/^\S+\s/,'')+'“ schafft Arbeit und Einwohner.')}
     if(n.type==='village'){
-      if(rk===0&&lv>=5)tips.push('Kaufe Marktrecht: Der Ort wird Markt mit mehr Einwohnern, Handwerk und Steuern.');
+      if(G.petition&&G.petition[id])tips.push('Gewähre das Marktrecht, wenn das Dorf darum bittet: Der Ort wird Markt mit mehr Einwohnern, Handwerk und Steuern.');
       else if(rk===1&&!G.fort[id])tips.push('Baue einen Wachturm. Er ist Voraussetzung für das Stadtrecht.');
       else if(rk===1)tips.push('Kaufe Stadtrecht: Mauer, Rat und viel mehr Steuern.');
     }
@@ -3952,7 +3974,7 @@ function openNodeInfo(id){
     if(isC)taxTip='Baue deine Orte aus und verbinde sie per Straße mit der Burg. Dann steigen die Steuern im Reich.';
     else if(!hasR)taxTip='Baue eine Straße zur Hauptburg. Händler liefern Waren, und der Ort wird wohlhabender.';
     else if(lv<5)taxTip='„'+ablOf(id).replace(/^\S+\s/,'')+'“: mehr Einwohner, mehr Arbeit, mehr Steuern.';
-    else if(n.type==='village'&&rk===0)taxTip='Kaufe Marktrecht. Der Markt wächst und zahlt deutlich mehr Steuern.';
+    else if(n.type==='village'&&rk===0)taxTip='Fördere das Dorf, bis es um Marktrecht bittet. Der Markt wächst und zahlt deutlich mehr Steuern.';
     else if(n.type==='village'&&rk===1&&!G.fort[id])taxTip='Baue einen Wachturm. Danach kannst du Stadtrecht kaufen.';
     else if(n.type==='village'&&rk===1)taxTip='Kaufe Stadtrecht. Die Stadt zahlt noch mehr Steuern.';
     else if(G.plund&&G.plund[id]>G.time)taxTip='Halte Feinde fern. Bis zur Erholung zahlt der Ort nur die Hälfte.';
@@ -4181,6 +4203,7 @@ $('info').addEventListener('click',e=>{
   if(act==='x'){G.pick=null}
   else if(act==='sel'){G.sel=Number(b.dataset.id)}
   else if(act==='go'&&a){planArmy(a,id);G.pick=null}
+  else if(act==='grant'){if(G.petition&&G.petition[id]&&G.own[id]===PL)grantRight(id)}
   else if(act==='fort'){if(orderBuild(PL,b.dataset.v,id))logMsg(FORT[b.dataset.v].name+' bei '+NODES[id].name+' beauftragt – fertig in '+daysLeft(G.K[PL].orders.build[G.K[PL].orders.build.length-1])+' Tagen.','good')}
   else if(act==='road'){
     const to=b.dataset.v,e=EMAP[id+'|'+to],gap=roadGap(PL,id,to);
@@ -4238,7 +4261,7 @@ function loadGame(){
     g.mode=g.mode||'normal';g.persona=g.persona||{};g.grudge=g.grudge||{};g.start0=g.start0||{};
     MODE=g.mode;
     if(!d.wv)for(const k in g.wall)g.wall[k]=Math.max(0,Math.min(2,g.wall[k]-1));
-    g.rank=g.rank||{};g.plund=g.plund||{};g.guard=g.guard||{};g.alert=g.alert||{};
+    g.rank=g.rank||{};g.plund=g.plund||{};g.guard=g.guard||{};g.petition=g.petition||{};g.alert=g.alert||{};
     G=g;fixOwners();
     buildBackground(d.seed);
     for(const [i,t,f] of d.edges)applyEdge(EDGES[i],t,f);
