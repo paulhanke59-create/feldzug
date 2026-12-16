@@ -3130,54 +3130,6 @@ function nodeLabelColor(id){
   const kn=G.known[id];
   return kn&&kn.owner?KINGS[kn.owner].dark:'#4A3D2E';
 }
-/* ---------- Jahreszeiten (Optik): Farbton, Wetter, Symbol ---------- */
-const SEAS=[ /* Schlüsselbilder in Monatsmitte (Jan, Apr, Jul, Okt) */
-  {n:'Winter',ic:'❄️',c:[205,225,255,.24]},
-  {n:'Frühling',ic:'🌸',c:[140,215,110,.09]},
-  {n:'Sommer',ic:'☀️',c:[255,225,120,.07]},
-  {n:'Herbst',ic:'🍂',c:[225,125,40,.17]}];
-function seasonAt(t){
-  const di=dateInfo(t),x=((di.m+2)%12)+di.frac;       /* 0..12, Januar=0 */
-  const pos=((x-0.5)/3+4)%4,i=Math.floor(pos)%4,f=pos-Math.floor(pos),j=(i+1)%4,e=f*f*(3-2*f);
-  const A=SEAS[i].c,B=SEAS[j].c,c=A.map((v,q)=>v+(B[q]-v)*e);
-  const w=[0,0,0,0];w[i]=1-e;w[j]+=e;
-  return{c,w,main:e<.5?i:j};
-}
-const WX=[];let wxT=0;
-function wxReset(kind){WX.length=0;}
-function drawSeason(pw,ph,dprr){
-  const se=seasonAt(G.time);
-  const c=se.c;
-  ctx.setTransform(1,0,0,1,0,0);
-  ctx.globalCompositeOperation='source-over';
-  ctx.fillStyle='rgba('+Math.round(c[0])+','+Math.round(c[1])+','+Math.round(c[2])+','+c[3].toFixed(3)+')';
-  ctx.fillRect(0,0,pw,ph);
-  /* Winter: Frostrand */
-  if(se.w[0]>0.05){
-    const g=ctx.createRadialGradient(pw/2,ph/2,Math.min(pw,ph)*0.45,pw/2,ph/2,Math.max(pw,ph)*0.75);
-    g.addColorStop(0,'rgba(235,245,255,0)');g.addColorStop(1,'rgba(235,245,255,'+(0.30*se.w[0]).toFixed(3)+')');
-    ctx.fillStyle=g;ctx.fillRect(0,0,pw,ph);
-  }
-  /* Wetterteilchen: Schnee, Blüten, Blätter */
-  const now=performance.now()/1000,dt=Math.min(0.1,now-wxT||0.016);wxT=now;
-  const want=[Math.round(80*se.w[0]),Math.round(22*se.w[1]),0,Math.round(26*se.w[3])];
-  const cnt=[0,0,0,0];for(const q of WX)cnt[q.k]++;
-  for(let k=0;k<4;k++)if(cnt[k]<want[k]&&WX.length<160){
-    WX.push({k,x:Math.random()*cw,y:-10,v:k===0?28+Math.random()*30:16+Math.random()*18,s:k===0?1+Math.random()*1.8:3+Math.random()*3,ph:Math.random()*6.28,r:Math.random()*6.28})
-  }
-  ctx.setTransform(dprr,0,0,dprr,0,0);
-  for(let i=WX.length-1;i>=0;i--){
-    const q=WX[i];
-    q.y+=q.v*dt;q.ph+=dt*(q.k===0?1.6:2.2);q.x+=Math.sin(q.ph)*(q.k===0?9:22)*dt+(q.k===3?12*dt:0);q.r+=dt*2;
-    if(q.y>ch+12||q.x<-20||q.x>cw+20||cnt[q.k]>want[q.k]+1&&Math.random()<.02){WX.splice(i,1);cnt[q.k]--;continue}
-    if(q.k===0){ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(q.x,q.y,q.s,0,6.283);ctx.fill()}
-    else{
-      ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.r);
-      ctx.fillStyle=q.k===1?'rgba(255,205,220,.9)':(Math.sin(q.ph*3)>0?'rgba(214,110,30,.9)':'rgba(176,72,28,.9)');
-      ctx.beginPath();ctx.ellipse(0,0,q.s,q.s*0.55,0,0,6.283);ctx.fill();ctx.restore();
-    }
-  }
-}
 function render(){
   if(!G||!bg)return;
   const pw=cv.width,ph=cv.height;
@@ -3235,7 +3187,6 @@ function render(){
   }
   updateFog(performance.now());
   ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(fg,0,0,pw,ph);
-  drawSeason(pw,ph,dpr);
 
   ctx.setTransform(dpr,0,0,dpr,0,0);
   for(const id of vorder){
@@ -3511,7 +3462,7 @@ function updateHud(){
     $(i).style.color=d[k]<0?'#ff9a84':'';
   }
   const di=dateInfo(G.time);
-  $('dDate').innerHTML='<b>'+di.day+'. '+di.month+' '+di.year+'</b> <span title="'+SEAS[seasonAt(G.time).main].n+'">'+SEAS[seasonAt(G.time).main].ic+'</span>';
+  $('dDate').innerHTML='<b>'+di.day+'. '+di.month+' '+di.year+'</b>';
   $('dLeft').textContent='Monatsende in '+di.left+' T.';
   $('dBar').style.width=Math.round(di.frac*100)+'%';
   $('dDate').parentNode.classList.toggle('flash',now-G.monthFlash<600);
@@ -3573,7 +3524,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.159 · 16.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.158 · 16.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -4169,10 +4120,6 @@ const SYMHELP=[
 ['🤝','Handel','Händler bringen Waren und Gold.'],
 ['🔨','Handwerk','Schmiede und Handwerker erzeugen Eisen, Waffen und Bögen.'],
 ['🫏','Eselskarren','Bringt die Waren des Ortes zur Burg. Auf Straßen deutlich schneller, ohne Straße sehr langsam.'],
-['❄️','Winter','Kalte Jahreszeit (Dez–Feb). Aktuell nur Optik, Schnee und Frost.'],
-['🌸','Frühling','Mär–Mai. Aktuell nur Optik.'],
-['☀️','Sommer','Jun–Aug. Aktuell nur Optik.'],
-['🍂','Herbst','Sep–Nov. Aktuell nur Optik.'],
 ['💡','Tipp','Ein Hinweis, was du als Nächstes tun kannst.'],
 ['🧙','Rat des Weisen','Hilfe und Tipps zum Spiel.'],
 ['💾','Speichern','Spielstand sichern.'],
