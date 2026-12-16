@@ -3512,7 +3512,11 @@ function updateHud(){
      const pv=previewSegs(a,G.pick),nn=NODES[G.pick],ow=G.own[G.pick],noCan=G.known[G.pick]&&nn.type==='castle'&&ow!==PL&&G.K[ow]&&G.K[ow].alive&&false;
      if(pv){show=true;const t=(noCan?UICON.can+' nötig':'➡️ Hierher marschieren · '+Math.ceil(pv.secs)+' s');if(gb._t!==t){setHTML(gb,t);gb._t=t}gb.disabled=!!noCan;gb.style.bottom=Math.round(innerHeight-$('hud').getBoundingClientRect().top+10)+'px'}}
    gb.style.display=show?'block':'none'}
-  {const pn=G.pick?(G.known[G.pick]?NODES[G.pick].name:'Unerforscht'):(a&&a.at!==null?NODES[a.at].name:'unterwegs');if($('tOrtN').textContent!==pn)$('tOrtN').textContent=pn}
+  {const pn=G.pick?(G.known[G.pick]?NODES[G.pick].name:'Unerforscht'):(a&&a.at!==null?NODES[a.at].name:'unterwegs');if($('tOrtN').textContent!==pn)$('tOrtN').textContent=pn;
+   const nid=G.pick||(a&&a.at!==null?a.at:null),nd=nid&&G.known[nid]?NODES[nid]:null;
+   const TI={village:['🏘️','🏪','🏙️'],farm:['🌾'],lumber:['🪓'],mine:['⛏️'],coal:['⚫'],castle:['🏰'],tower:['🗼'],ruin:['🏚️'],cross:['✝️'],pass:['⛰️'],bridge:['🌉']};
+   const ic=nd?((TI[nd.type]||['📍'])[nd.type==='village'?Math.min(2,rankOf(nid)):0]):'📍';
+   const te=$('tOrt').querySelector('.ti');if(te.textContent!==ic)te.textContent=ic}
   const tips=advice(),tip=tips[0];
   $('bHelp').classList.toggle('pulse',!!tip&&tip.prio>=85);
   const hb=$('hud').getBoundingClientRect();$('advisor').style.top=Math.round(hb.bottom+6)+'px';
@@ -3546,7 +3550,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.162 · 16.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.163 · 16.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
