@@ -3549,7 +3549,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.164 · 16.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.165 · 16.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
@@ -4074,6 +4074,11 @@ function handleTap(px,py){
   if(best&&bd<38*k)G.pick=best;
   else if(bu&&bud<260&&!isExplored(wx,wy))G.pick=bu;
   else G.pick=null;
+  if(G.pick&&G.known[G.pick]){
+    $('info').classList.add('open');
+    const sp=w2s(NODES[G.pick].x,NODES[G.pick].y),lim=ch*0.28;
+    if(sp.y>lim){view.y-=sp.y-lim;clampView()}
+  }else $('info').classList.remove('open');
   updateHud();
 }
 const ptrs=new Map();let tapStart=null,pinch=null;
