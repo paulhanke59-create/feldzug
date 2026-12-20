@@ -1282,15 +1282,15 @@ function econPlan(k,wOverride,prodOverride){
   add('food',gross.food);add('wood',gross.wood);add('ore',gross.ore);add('coal',gross.coal);
   let u=Math.min(eff.smelt*1.5*pm,st.ore,st.coal*2);
   add('ore',-u);add('coal',-u*0.5);add('iron',u);gross.iron=u;
-  const prod=prodOverride||K.prod;
+  const prod=prodOverride||K.prod,ml=(K.alloc===undefined?50:K.alloc)/100;
   if(prod==='cannons'){
-    u=Math.min(eff.smith*0.15*pm,st.iron/4,st.wood/10);
+    u=Math.min(eff.smith*0.15*pm*ml,st.iron/4,st.wood/10);
     add('iron',-u*4);add('wood',-u*10);add('cannons',u);gross.cannons=u;gross.arms=0;
   }else{
-    u=Math.min(eff.smith*1.2*pm,st.iron,st.coal/0.4);
+    u=Math.min(eff.smith*1.2*pm*ml,st.iron,st.coal/0.4);
     add('iron',-u);add('coal',-u*0.4);add('arms',u);gross.arms=u;gross.cannons=0;
   }
-  u=Math.min(eff.fletch*0.7*pm,st.wood/3.5);
+  u=Math.min(eff.fletch*0.7*pm*ml,st.wood/3.5);
   add('wood',-u*3.5);add('bows',u);add('ammo',u*3);gross.bows=u;
   const pop=popOf(k);
   const eat=pop*0.45;add('food',-eat);
@@ -3558,7 +3558,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.173 · 20.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.174 · 20.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
