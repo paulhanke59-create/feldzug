@@ -258,7 +258,7 @@ button.gdb{min-width:30px;height:26px;margin:0 4px;font:bold 16px Georgia,serif;
 /* ============================================================
    KONSTANTEN & KÖNIGREICHE
    ============================================================ */
-const SC=1.6,W=4160,H=4160,BGS=0.65,LF=1+(SC-1)*0.5;
+const SC=1.95,W=5200,H=5200,BGS=0.55,LF=0.8125*SC;
 const MOVE_F={road:1,plain:2,forest:3,hills:3,swamp:4,mountain:5};
 const SUP_F ={road:1,plain:1.8,forest:3,hills:3,swamp:5,mountain:8};
 const COLLIDE_DIST=60, MAX_ARMIES=6, MIN_SPLIT=6, MIN_ALIVE=5;
@@ -403,7 +403,7 @@ function genWorld(seed){
     return null;
   };
   KIDS.forEach((k,i)=>{for(const t of TERR)place(t,caps[i].x,caps[i].y,120*SC,340*SC,k,112*SC)});
-  const NEUT=['village','village','village','village','village','village','farm','farm','farm','farm','lumber','lumber','lumber','mine','mine','coal','tower','tower','tower','tower','ruin','ruin','ruin','cross','cross','village','farm','village','village','pass'];
+  const NEUT=['village','village','village','village','village','village','farm','farm','farm','farm','lumber','lumber','lumber','mine','mine','coal','ruin','ruin','ruin','village','farm','village','village','pass'];
   const NEUTALL=[];for(let i=0;i<2.4;i++)NEUTALL.push(...NEUT);
   for(const t of NEUTALL.slice(0,Math.round(NEUT.length*2.4))){
     let best=null,bd=-1;
@@ -2681,8 +2681,8 @@ function drawPassArt(c){
 /* ---------- Siedlungsgrößen: Größenfaktor und Zeichnung ---------- */
 function symSize(id){
   const t=NODES[id].type,r=rankOf(id);
-  if(t==='castle')return 1;
-  if(t==='village')return r===2?1.75:r===1?1.45:1.2;
+  if(t==='castle')return 1.7;
+  if(t==='village')return r===2?1.4:r===1?1.3:1.2;
   if(t==='farm')return 0.72;
   if(t==='lumber'||t==='mine'||t==='coal')return 0.95;
   return 1;
@@ -3552,7 +3552,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.167 · 19.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.168 · 20.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
