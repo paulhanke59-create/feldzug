@@ -127,6 +127,7 @@ input.rs:disabled{opacity:.4}
 button{font:inherit;font-size:15px;color:var(--ink);background:linear-gradient(#f3e8c9,#dcc794);border:1px solid var(--edge);border-radius:10px;padding:0 10px;height:50px;box-shadow:0 2px 5px rgba(0,0,0,.4);cursor:pointer}
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.45}
+button.na:disabled{opacity:1;background:#cdc4ae!important;color:#8b8068!important;border:1px dashed #a79c82!important;box-shadow:none!important;text-shadow:none!important}button.na:disabled *{opacity:.6}
 .wood{background:linear-gradient(#80593a,#573a22);color:#f8e8c2;border:1px solid #2e1f10;text-shadow:0 1px 1px rgba(0,0,0,.6);box-shadow:0 2px 5px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,225,160,.3)}
 .wood:active{background:#4a311c}
 #bCmd{flex:2}#bOffer{flex:2;position:relative}
@@ -3452,16 +3453,20 @@ function nodeInfoHtml(id){
   if(own===PL&&n.type!=='castle'){
     for(const kd of ['schanze','turm']){
       const ok=buildAllowed(PL,kd,id);
-      if(ok||(kd==='schanze'&&G.fort[id]===undefined))h+='<button data-act="fort" data-v="'+kd+'"'+(ok&&canPay(PL,FORT[kd].cost,'bau')?'':' disabled')+'>'+FORT[kd].name+' · '+costText(FORT[kd].cost)+'</button>';
+      if(ok||(kd==='schanze'&&G.fort[id]===undefined))h+='<button data-act="fort" data-v="'+kd+'"'+(ok&&canPay(PL,FORT[kd].cost,'bau')?'':' disabled class="na"')+'>'+FORT[kd].name+' · '+costText(FORT[kd].cost)+'</button>';
     }
   }
   if(own===PL)for(const {to,e} of ADJ[id]){
     if(!passOk(PL,to)||e.type==='road'||roadPending(PL,e))continue;
     const c=roadCost(e);
-    h+='<button data-act="road" data-v="'+to+'">Straße nach '+NODES[to].name+' · '+costText(c)+'</button>';
+    const na=roadGap(PL,id,to)||!canPay(PL,c,'bau');
+    h+='<button data-act="road" data-v="'+to+'"'+(na?' disabled class="na"':'')+'>'+(roadGap(PL,id,to)?'🔒 ':'')+'Straße nach '+NODES[to].name+' · '+costText(c)+'</button>';
   }
   if(own===PL&&G.petition&&G.petition[id])h+='<button data-act="grant" class="main">📜 '+(G.petition[id]==='markt'?'Marktrecht':'Stadtrecht')+' gewähren (Bitte des Dorfes)</button>';
-  if(own===PL&&buildAllowed(PL,'ausbau',id))h+='<button data-act="fort" data-v="ausbau"'+(canPay(PL,ausbauCost(id),'bau')?'':' disabled')+'>'+ablOf(id)+' → Stufe '+((G.lvl[id]||1)+1)+' · '+costText(ausbauCost(id))+'</button>';
+  if(own===PL&&n.type!=='castle'){
+    if(buildAllowed(PL,'ausbau',id))h+='<button data-act="fort" data-v="ausbau"'+(canPay(PL,ausbauCost(id),'bau')?'':' disabled class="na"')+'>'+ablOf(id)+' → Stufe '+((G.lvl[id]||1)+1)+' · '+costText(ausbauCost(id))+'</button>';
+    else h+='<button disabled class="na">🔒 '+ablOf(id)+' · '+((G.lvl[id]||1)>=5?'höchste Stufe':'wird gerade ausgebaut')+'</button>';
+  }
   h+='<button data-act="info">'+'Info'+'</button>';
   h+='</div>';
   return h;
@@ -3557,7 +3562,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.170 · 20.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.171 · 20.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
