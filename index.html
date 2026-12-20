@@ -213,7 +213,7 @@ button.gdb{min-width:30px;height:26px;margin:0 4px;font:bold 16px Georgia,serif;
 #info{bottom:calc(env(safe-area-inset-bottom) + 150px)}
 #ctl #tOrt{flex:1.7}
 #ctl #tMil,#ctl #tReich{flex:1}
-#hud{top:calc(env(safe-area-inset-top) + 6px)!important;bottom:auto!important}
+#hud{top:env(safe-area-inset-top)!important;bottom:auto!important;border-top-left-radius:0!important;border-top-right-radius:0!important}
 </style>
 </head>
 <body>
@@ -3428,10 +3428,6 @@ function nodeInfoHtml(id){
     const cn=CAPN[n.type];
     h+='<div class="tag">Einwohner '+popShow(id)+(cn?' · Arbeitsplätze: '+Object.entries(capsShow(id)).map(([x,v])=>({farm:'Feld',wood:'Holz',ore:'Erz',coal:'Kohle',craft:'Handwerk'}[x])+' '+v).join(', '):'')+'</div>';
   }
-  if(own===PL)for(const b of G.K[PL].orders.build){
-    const e=b.kind==='strasse'?EMAP[b.edge]:null;
-    if(b.node===id||(e&&(e.a===id||e.b===id)))h+='<div class="tag">Im Bau: '+buildLabel(b)+' · noch '+daysLeft(b)+' Tage</div>'+'';
-  }
   const kf=G.knownFort[id];
   if(own===PL&&n.type!=='castle'){const gr=guardRate(id);h+='<div class="tag">🛡️ Wache '+guardN(id)+' Mann · '+gr.text+'</div>'}
   if(own===PL&&n.type!=='castle'){const f=G.fort[id];h+='<div class="tag">🛡 '+(f?(f.type==='turm'?'▰▰ ':'▰▱ ')+FORT[f.type].name+' ✔':'▱▱ kein Wachturm')+'</div>'}
@@ -3562,7 +3558,7 @@ $('card').addEventListener('click',tryClose);
 const kn=k=>'<b style="color:'+KINGS[k].color+'">'+KINGS[k].name+'</b>';
 function showIntro(){
   introOpen=true;
-  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.172 · 20.12.2026</small></h1>'+
+  showOverlay('<h1>My Kingdom <small style="font-size:13px;font-weight:normal">Version 5.173 · 20.12.2026</small></h1>'+
   '<p>Du bist König von '+kn(PL)+'. Fünf weitere Königreiche kämpfen um das Land – alle sind deine Feinde.</p>'+
   '<ul><li>Nur dein Reich ist bekannt, der Rest der Karte ist <b>unerforscht</b>. Schicke <b>Späher</b> aus.</li>'+
   '<li>Deine Dörfer, Äcker, Wälder und Minen versorgen das Reich. Zu jedem <b>Monatsende</b> halten deine Berater Rat:</li>'+
